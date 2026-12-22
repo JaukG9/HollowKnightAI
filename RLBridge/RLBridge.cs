@@ -1,4 +1,6 @@
 ﻿using System;
+using System.IO;
+using System.Linq;
 using System.Net.Sockets;
 using Modding;
 using UnityEngine;
@@ -22,13 +24,26 @@ public class RLBridge : Mod{
         var hero = HeroController.instance;
         if(hero == null) return;
 
+        // data from the player
         Vector2 pos = hero.transform.position;
         Vector2 vel = hero.GetComponent<Rigidbody2D>().velocity;
         bool grounded = hero.cState.onGround;
         int hp = PlayerData.instance.health;
-        string scene = GameManager.instance.sceneName;
 
-        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene}");
+        // data from the current scene
+        string scene = GameManager.instance.sceneName;
+        float[] dist = new float[16];
+        int terrain = 1 << 8;
+        for(int i = 0; i < 16; i++){
+            float theta = i * Mathf.PI / 8;
+            Vector2 direction = new(Mathf.Cos(theta), Mathf.Sin(theta));
+            var intersection = Physics2D.Raycast(pos, direction, 15f, terrain);
+            dist[i] = intersection.collider != null ? intersection.distance : 15f;
+        }
+        var formattedDist = dist.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
+
+        // pass data to python
+        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)}");
         byte[] data = System.Text.Encoding.UTF8.GetBytes(msg);
         udp.Send(data, data.Length);
     }
