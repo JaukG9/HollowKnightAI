@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RLBridge")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+38ff6d55c25d56200d6d3aabd4da7022a1c8af2b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d8045d47e1e7c6df8231ef0ecc6da4ace5a37c84")]
 [assembly: System.Reflection.AssemblyProductAttribute("RLBridge")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RLBridge")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
