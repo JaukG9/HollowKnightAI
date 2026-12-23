@@ -6,7 +6,7 @@ env = HKEnv()
 time.sleep(3)
 
 try:
-    for ep in range(3):
+    for ep in range(100):
         env.reset()
         total = 0
         done = False

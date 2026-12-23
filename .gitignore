@@ -1,0 +1,11 @@
+# Python
+venv/
+__pycache__/
+
+# C# build output
+RLBridge/bin/
+RLBridge/obj/
+
+# Training output
+checkpoints/
+ppo.zip
