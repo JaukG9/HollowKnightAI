@@ -2,6 +2,7 @@
 using System.IO;
 using System.Linq;
 using System.Net.Sockets;
+using InControl;
 using Modding;
 using UnityEngine;
 
@@ -16,6 +17,11 @@ public class RLBridge : Mod{
         Log("RLBridge loaded");
 
         udp.Connect("127.0.0.1", 5005);
+
+        // keep running when game is unfocused
+        Application.runInBackground = true;
+        InputManager.SuspendInBackground = false;
+        InputManager.AttachDevice(new VirtualController());
 
         ModHooks.HeroUpdateHook += OnHeroUpdate;
     }
@@ -43,7 +49,7 @@ public class RLBridge : Mod{
         var formattedDist = dist.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
 
         // pass data to python
-        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)}");
+        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3}");
         byte[] data = System.Text.Encoding.UTF8.GetBytes(msg);
         udp.Send(data, data.Length);
     }

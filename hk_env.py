@@ -1,7 +1,7 @@
-import json, math, time
+import json, math
 import numpy as np
 import gymnasium as gym
-from bridge import get_state
+from bridge import wait
 from controls import held, act, release_all, load_state
 
 class HKEnv(gym.Env):
@@ -19,8 +19,7 @@ class HKEnv(gym.Env):
 
         while True:
             load_state()
-            time.sleep(7)
-            s = get_state()
+            s = wait(7)
 
             if s['scene'] == self.scene and math.dist(self.points[0], (s['x'], s['y'])) < 2:
                 break
@@ -33,8 +32,7 @@ class HKEnv(gym.Env):
 
     def step(self, action):
         act(*action)
-        time.sleep(0.1)
-        s = get_state()
+        s = wait(0.1)
 
         won = s['scene'] != self.scene
         gained = 0 if won else self.advance(s)

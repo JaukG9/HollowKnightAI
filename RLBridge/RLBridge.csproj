@@ -33,4 +33,11 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="DebugMod">
+      <HintPath>$(HollowKnightRefs)\Mods\DebugMod\DebugMod.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
 </Project>

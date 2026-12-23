@@ -1,4 +1,3 @@
 numpy
 gymnasium
-PyDirectInput==1.0.4
 stable-baselines3

@@ -32,8 +32,18 @@ def get_state():
         "grounded": state[4],
         "hp": int(state[5]),
         "scene": state[6],
-        "rays": [float(r) for r in state[7:23]]
+        "rays": [float(r) for r in state[7:23]],
+        "time": float(state[23])
     }
+
+def wait(seconds):
+    s = get_state()
+    end = s["time"] + seconds
+
+    while s["time"] < end:
+        s = get_state()
+
+    return s
 
 if __name__ == "__main__":
     while True:
