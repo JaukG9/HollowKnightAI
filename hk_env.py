@@ -11,7 +11,7 @@ class HKEnv(gym.Env):
         self.points = route['points']
 
         self.action_space = gym.spaces.MultiDiscrete([3, 2, 2])
-        self.observation_space = gym.spaces.Box(-1, 1, (25,), np.float32)
+        self.observation_space = gym.spaces.Box(-1, 1, (45,), np.float32)
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -69,5 +69,6 @@ class HKEnv(gym.Env):
             1.0 if 'x' in held else 0.0,
         ]
         values += [d / 15 for d in s["rays"]]
+        values += [e / 15 for e in s["enemies"]]
 
         return np.clip(np.array(values, dtype=np.float32), -1, 1)

@@ -23,5 +23,11 @@ def release_all():
     held.clear()
     send('0,0,0,0')
 
+def pause():
+    send('pause')
+
+def resume():
+    send('resume')
+
 def load_state():
     send('load')

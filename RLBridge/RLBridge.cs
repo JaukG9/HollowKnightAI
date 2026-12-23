@@ -48,8 +48,19 @@ public class RLBridge : Mod{
         }
         var formattedDist = dist.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
 
+        float[] enemies = Enumerable.Repeat(15f, 20).ToArray();
+        var nearby = Physics2D.OverlapCircleAll(pos, 15f, 1 << 11)
+            .Where(c => c.GetComponent<HealthManager>() != null)
+            .Select(c => (Vector2) c.transform.position - pos)
+            .Distinct().OrderBy(d => d.magnitude).Take(10).ToArray();
+        for(int i = 0; i < nearby.Length; i++){
+            enemies[2 * i] = nearby[i].x;
+            enemies[2 * i + 1] = nearby[i].y;
+        }
+        var formattedEnemies = enemies.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
+
         // pass data to python
-        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3}");
+        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)}");
         byte[] data = System.Text.Encoding.UTF8.GetBytes(msg);
         udp.Send(data, data.Length);
     }
