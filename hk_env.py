@@ -16,7 +16,7 @@ class HKEnv(gym.Env):
         self.rates = [0] * len(SPOTS)                                   # how often each spot reaches the next one
 
         self.action_space = gym.spaces.MultiDiscrete([3, 2, 3])
-        self.observation_space = gym.spaces.Box(-1, 1, (61,), np.float32)
+        self.observation_space = gym.spaces.Box(-1, 1, (71,), np.float32)
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -61,7 +61,7 @@ class HKEnv(gym.Env):
             closer = progress - self.last
             self.last = progress
 
-        reward = gained + closer - 0.01 - 0.04 * jumped - damage + 50 * won
+        reward = gained + closer - 0.01 - 0.075 * jumped - damage + 50 * won
         finished = won or s['hp'] <= 1
         got_stuck = self.stuck >= 200
 
@@ -110,5 +110,6 @@ class HKEnv(gym.Env):
         values += [d / 15 for d in s["rays"]]
         values += [e / 15 for e in s["enemies"]]
         values += [d / 15 for d in s["spikes"]]
+        values += s["names"]  # 1 = vengefly, -1 = crawlid
 
         return np.clip(np.array(values, dtype=np.float32), -1, 1)

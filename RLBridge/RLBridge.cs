@@ -61,19 +61,21 @@ public class RLBridge : Mod{
         var formattedDist = dist.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
 
         float[] enemies = Enumerable.Repeat(15f, 20).ToArray();
+        int[] names = new int[10]; // 1 = vengefly, -1 = crawlid, 0 = anything else or empty
         var nearby = Physics2D.OverlapCircleAll(pos, 15f, 1 << 11)
             .Where(c => c.GetComponent<HealthManager>() != null)
-            .Select(c => (Vector2) c.transform.position - pos)
-            .Distinct().OrderBy(d => d.magnitude).Take(10).ToArray();
+            .Select(c => (offset: (Vector2) c.transform.position - pos, name: c.name.StartsWith("Buzzer") ? 1 : c.name.StartsWith("Crawler") ? -1 : 0))
+            .Distinct().OrderBy(e => e.offset.magnitude).Take(10).ToArray();
         for(int i = 0; i < nearby.Length; i++){
-            enemies[2 * i] = nearby[i].x;
-            enemies[2 * i + 1] = nearby[i].y;
+            enemies[2 * i] = nearby[i].offset.x;
+            enemies[2 * i + 1] = nearby[i].offset.y;
+            names[i] = nearby[i].name;
         }
         var formattedSpikes = spikes.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
         var formattedEnemies = enemies.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
 
         // pass data to python
-        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)}");
+        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)},{string.Join(",",names)}");
         byte[] data = System.Text.Encoding.UTF8.GetBytes(msg);
         udp.Send(data, data.Length);
     }
