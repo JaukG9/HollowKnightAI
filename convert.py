@@ -1,4 +1,3 @@
-# run once: copies the old model into one that has spikes and upslash
 import glob, os
 from stable_baselines3 import PPO
 from hk_env import HKEnv
@@ -13,14 +12,14 @@ model.num_timesteps = old.num_timesteps
 weights = model.policy.state_dict()
 for name, w in old.policy.state_dict().items():
     if w.shape == (256, 45):
-        weights[name][:] = 0 # ignores spikes until it learns about them
-        weights[name][:, :45] = w
+        weights[name][:] = 0
+        weights[name][:,:45] = w
     elif name.startswith("action_net"):
         weights[name][:7] = w
-        weights[name][7] = w[6] # upslash starts as a copy of the normal slash
+        weights[name][7] = w[6]
     else:
         weights[name][:] = w
-weights["action_net.bias"][7] -= 1 # but used less often
+weights["action_net.bias"][7] -= 1
 
 model.policy.load_state_dict(weights)
 model.save("checkpoints/rl_model_spikes")

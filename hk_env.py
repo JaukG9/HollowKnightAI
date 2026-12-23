@@ -12,8 +12,8 @@ class HKEnv(gym.Env):
         route = json.load(open('waypoints.json'))
         self.scene = route['scene']
         self.points = route['points']
-        send('points,' + ','.join(f'{x},{y}' for x, y in self.points)) # draw them in the game
-        self.rates = [0] * len(SPOTS) # how often each spot reaches the next one
+        send('points,' + ','.join(f'{x},{y}' for x, y in self.points))  # draw them in the game
+        self.rates = [0] * len(SPOTS)                                   # how often each spot reaches the next one
 
         self.action_space = gym.spaces.MultiDiscrete([3, 2, 3])
         self.observation_space = gym.spaces.Box(-1, 1, (61,), np.float32)
@@ -43,7 +43,7 @@ class HKEnv(gym.Env):
         return self.get_observation(s), {}
 
     def step(self, action):
-        jumped = action[1] == 1 and 'z' not in held # holding jump is free
+        jumped = action[1] == 1 and 'z' not in held  # holding jump is free
         act(*action)
         s = wait(0.1)
 
@@ -61,7 +61,7 @@ class HKEnv(gym.Env):
             closer = progress - self.last
             self.last = progress
 
-        reward = gained + closer - 0.01 - 0.02 * jumped - damage + 50 * won
+        reward = gained + closer - 0.01 - 0.04 * jumped - damage + 50 * won
         finished = won or s['hp'] <= 1
         got_stuck = self.stuck >= 200
 
