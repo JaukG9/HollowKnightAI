@@ -38,6 +38,7 @@ class HKEnv(gym.Env):
         self.closest = self.idx
         self.stuck = 0
         self.hp = s['hp']
+        self.last = self.progress(s)
 
         return self.get_observation(s), {}
 
@@ -51,12 +52,15 @@ class HKEnv(gym.Env):
         damage = max(0, self.hp - s['hp'])
         self.hp = s['hp']
 
-        # going back costs a bit, and recovering gives it back
-        last = self.closest
+        # getting closer gives a bit, and going away takes the same amount back
+        closer = 0
         if not won:
-            self.closest = min(range(self.idx + 1), key=lambda i: math.dist(self.points[i], (s['x'], s['y'])))
+            self.closest = self.find_closest(s)
+            progress = self.progress(s)
+            closer = progress - self.last
+            self.last = progress
 
-        reward = gained + 0.2 * (self.closest - last) - 0.01 - damage + 50 * won
+        reward = gained + closer - 0.01 - damage + 50 * won
         finished = won or s['hp'] <= 1
         got_stuck = self.stuck >= 200
 
@@ -73,10 +77,23 @@ class HKEnv(gym.Env):
                 self.idx = i
         return self.idx - old
 
+    def find_closest(self, s):
+        pos = (s['x'], s['y'])
+        # the route passes close to itself, so check the furthest waypoint first
+        if math.dist(self.points[self.idx], pos) < 3:
+            return self.idx
+        return min(range(self.idx + 1), key=lambda i: math.dist(self.points[i], pos))
+
+    def next_point(self):
+        return min(self.idx + 1, self.closest + 2, len(self.points) - 1)
+
+    def progress(self, s):
+        # 0.2 per waypoint, and 0.1 per unit of distance to the next one
+        return 0.2 * self.closest - 0.1 * math.dist(self.points[self.next_point()], (s['x'], s['y']))
+
     def get_observation(self, s):
         at = min(self.idx, self.closest + 1)
-        next_point = min(at + 1, len(self.points) - 1)
-        wx, wy = self.points[next_point]
+        wx, wy = self.points[self.next_point()]
 
         values = [
             s['vx'] / 20,
