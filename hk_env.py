@@ -43,6 +43,7 @@ class HKEnv(gym.Env):
         return self.get_observation(s), {}
 
     def step(self, action):
+        jumped = action[1] == 1 and 'z' not in held # holding jump is free
         act(*action)
         s = wait(0.1)
 
@@ -60,7 +61,7 @@ class HKEnv(gym.Env):
             closer = progress - self.last
             self.last = progress
 
-        reward = gained + closer - 0.01 - damage + 50 * won
+        reward = gained + closer - 0.01 - 0.02 * jumped - damage + 50 * won
         finished = won or s['hp'] <= 1
         got_stuck = self.stuck >= 200
 
