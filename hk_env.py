@@ -28,6 +28,7 @@ class HKEnv(gym.Env):
                 break
 
         self.idx = dists.index(min(dists))
+        self.closest = self.idx
         self.stuck = 0
         self.hp = s['hp']
 
@@ -43,10 +44,12 @@ class HKEnv(gym.Env):
         damage = max(0, self.hp - s['hp'])
         self.hp = s['hp']
 
-        closest = min(range(len(self.points)), key=lambda i: math.dist(self.points[i], (s['x'], s['y'])))
-        behind = not won and self.idx - closest >= 2
+        # going back costs a bit, and recovering gives it back
+        last = self.closest
+        if not won:
+            self.closest = min(range(self.idx + 1), key=lambda i: math.dist(self.points[i], (s['x'], s['y'])))
 
-        reward = gained - 0.01 - damage + 50 * won - 0.03 * behind
+        reward = gained + 0.2 * (self.closest - last) - 0.01 - damage + 50 * won
         finished = won or s['hp'] <= 1
         got_stuck = self.stuck >= 200
 
@@ -60,7 +63,8 @@ class HKEnv(gym.Env):
         return self.idx - old
 
     def get_observation(self, s):
-        next_point = min(self.idx + 1, len(self.points) - 1)
+        at = min(self.idx, self.closest + 1)
+        next_point = min(at + 1, len(self.points) - 1)
         wx, wy = self.points[next_point]
 
         values = [
@@ -70,7 +74,7 @@ class HKEnv(gym.Env):
             s['hp'] / 5,
             (wx - s['x']) / 10,
             (wy - s['y']) / 10,
-            self.idx / len(self.points),
+            at / len(self.points),
             1.0 if 'z' in held else 0.0,
             1.0 if 'x' in held else 0.0,
         ]
