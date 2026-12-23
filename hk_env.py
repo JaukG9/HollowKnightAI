@@ -12,8 +12,8 @@ class HKEnv(gym.Env):
         route = json.load(open('waypoints.json'))
         self.scene = route['scene']
         self.points = route['points']
-        send('points,' + ','.join(f'{x},{y}' for x, y in self.points))  # draw them in the game
-        self.rates = [0] * len(SPOTS)                                   # how often each spot reaches the next one
+        send('points,' + ','.join(f'{x},{y}' for x, y in self.points))  # draw the points
+        self.rates = [0] * len(SPOTS)
 
         self.action_space = gym.spaces.MultiDiscrete([3, 2, 3])
         self.observation_space = gym.spaces.Box(-1, 1, (71,), np.float32)
@@ -24,6 +24,8 @@ class HKEnv(gym.Env):
 
         # practice the spots that fail the most
         self.spot = random.choices(range(len(SPOTS)), [1.1 - r for r in self.rates])[0]
+        if options:
+            self.spot = options['spot']
         self.idx = SPOTS[self.spot]
 
         while True:
@@ -43,7 +45,7 @@ class HKEnv(gym.Env):
         return self.get_observation(s), {}
 
     def step(self, action):
-        jumped = action[1] == 1 and 'z' not in held  # holding jump is free
+        jumped = action[1] == 1 and 'z' not in held  # holding jump is not penalized
         act(*action)
         s = wait(0.1)
 
@@ -53,7 +55,7 @@ class HKEnv(gym.Env):
         damage = max(0, self.hp - s['hp'])
         self.hp = s['hp']
 
-        # getting closer gives a bit, and going away takes the same amount back
+        # don't penalize recovery (just the initial fall)
         closer = 0
         if not won:
             self.closest = self.find_closest(s)

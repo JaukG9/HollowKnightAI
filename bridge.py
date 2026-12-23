@@ -1,8 +1,10 @@
 import socket
 
+# recieve info (from the C# program) on port 5005
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind(("127.0.0.1", 5005))
 
+# get the current state of the knight and scene (CSV)
 def current_state():
     sock.settimeout(2.0)
     data, _ = sock.recvfrom(4096)
@@ -16,6 +18,7 @@ def current_state():
 
     return data.decode().split(",")
 
+# return a dictionary of state values
 def get_state():
     while True:
         try:
@@ -39,6 +42,7 @@ def get_state():
         "names": [int(n) for n in state[60:70]]
     }
 
+# wait for some amount of in-game seconds (works with timescale)
 def wait(seconds):
     s = get_state()
     end = s["time"] + seconds
@@ -48,6 +52,7 @@ def wait(seconds):
 
     return s
 
+# testing for data printing, disabled unless run as main
 if __name__ == "__main__":
     while True:
         try:
