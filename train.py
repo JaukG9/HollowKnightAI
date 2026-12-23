@@ -1,26 +1,16 @@
-import glob, math, os, time
+import glob, os, time
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import CheckpointCallback
-from hk_env import HKEnv
+from hk_env import HKEnv, SPOTS
 from controls import release_all, pause, resume
 
 env = HKEnv()
 
 class SafeCheckpoint(CheckpointCallback):
-    start = (0, 0)
-    moved = False
-
-    # reset ep_rew_mean when the savestate moves
-    def _on_step(self):
-        if self.moved:
-            self.model.ep_info_buffer.clear()
-        self.moved = math.dist(self.start, env.start) > 2
-        self.start = env.start
-        return super()._on_step()
-
     def _on_rollout_end(self):
         release_all()
         pause()
+        print(' | '.join(f'{s}: {r:.0%}' for s, r in zip(SPOTS, env.rates)))
 
     def _on_rollout_start(self):
         resume()

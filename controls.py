@@ -29,5 +29,8 @@ def pause():
 def resume():
     send('resume')
 
+def teleport(x, y):
+    send(f'tp,{x},{y}')
+
 def load_state():
     send('load')

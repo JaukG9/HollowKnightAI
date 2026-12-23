@@ -2,6 +2,7 @@
 using System.IO;
 using System.Linq;
 using System.Net.Sockets;
+using System.Reflection;
 using InControl;
 using Modding;
 using UnityEngine;
@@ -10,6 +11,7 @@ namespace RLBridge;
 
 public class RLBridge : Mod{
     readonly UdpClient udp = new();
+    readonly PropertyInfo loading = typeof(DebugMod.BindableFunctions).Assembly.GetType("DebugMod.SaveState").GetProperty("loadingSavestate");
 
     public RLBridge() : base("RLBridge"){}
     public override string GetVersion() => "v0.1";
@@ -28,7 +30,7 @@ public class RLBridge : Mod{
 
     public void OnHeroUpdate(){
         var hero = HeroController.instance;
-        if(hero == null) return;
+        if(hero == null || (bool)loading.GetValue(null)) return;
 
         // data from the player
         Vector2 pos = hero.transform.position;

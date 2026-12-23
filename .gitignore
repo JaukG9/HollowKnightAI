@@ -8,4 +8,5 @@ RLBridge/obj/
 
 # Training output
 checkpoints/
+ppo_old.zip
 ppo.zip

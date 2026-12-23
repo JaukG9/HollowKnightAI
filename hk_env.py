@@ -1,15 +1,19 @@
-import json, math
+import json, math, random
 import numpy as np
 import gymnasium as gym
 from bridge import wait
-from controls import held, act, release_all, load_state
+from controls import held, act, release_all, load_state, teleport, send
+
+# waypoints on solid ground right before each hard part
+SPOTS = [0, 51, 64, 77, 88, 103, 118, 132, 149, 162, 177, 187, 196, 207]
 
 class HKEnv(gym.Env):
     def __init__(self):
         route = json.load(open('waypoints.json'))
         self.scene = route['scene']
         self.points = route['points']
-        self.start = (0, 0)
+        send('points,' + ','.join(f'{x},{y}' for x, y in self.points)) # draw them in the game
+        self.rates = [0] * len(SPOTS) # how often each spot reaches the next one
 
         self.action_space = gym.spaces.MultiDiscrete([3, 2, 2])
         self.observation_space = gym.spaces.Box(-1, 1, (45,), np.float32)
@@ -18,16 +22,19 @@ class HKEnv(gym.Env):
         super().reset(seed=seed)
         release_all()
 
+        # practice the spots that fail the most
+        self.spot = random.choices(range(len(SPOTS)), [1.1 - r for r in self.rates])[0]
+        self.idx = SPOTS[self.spot]
+
         while True:
             load_state()
-            s = wait(7)
+            wait(1)
+            teleport(*self.points[self.idx])
+            s = wait(1)
 
-            last, self.start = self.start, (s['x'], s['y'])
-            dists = [math.dist(p, self.start) for p in self.points]
-            if s['scene'] == self.scene and math.dist(last, self.start) < 2 and min(dists) < 2:
+            if s['scene'] == self.scene and s['hp'] > 1 and math.dist(self.points[self.idx], (s['x'], s['y'])) < 2:
                 break
 
-        self.idx = dists.index(min(dists))
         self.closest = self.idx
         self.stuck = 0
         self.hp = s['hp']
@@ -52,6 +59,10 @@ class HKEnv(gym.Env):
         reward = gained + 0.2 * (self.closest - last) - 0.01 - damage + 50 * won
         finished = won or s['hp'] <= 1
         got_stuck = self.stuck >= 200
+
+        if finished or got_stuck:
+            passed = won or (self.spot + 1 < len(SPOTS) and self.idx >= SPOTS[self.spot + 1])
+            self.rates[self.spot] += 0.1 * (passed - self.rates[self.spot])
 
         return self.get_observation(s), float(reward), finished, got_stuck, {'won': won}
 
