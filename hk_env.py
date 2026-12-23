@@ -65,7 +65,7 @@ class HKEnv(gym.Env):
             1.0 if s['grounded'] else 0.0,
             s['hp'] / 5,
             (wx - s['x']) / 10,
-            (wx - s['y']) / 10,
+            (wy - s['y']) / 10,
             self.idx / len(self.points),
             1.0 if 'z' in held else 0.0,
             1.0 if 'x' in held else 0.0,
