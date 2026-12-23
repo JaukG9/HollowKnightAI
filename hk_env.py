@@ -9,6 +9,7 @@ class HKEnv(gym.Env):
         route = json.load(open('waypoints.json'))
         self.scene = route['scene']
         self.points = route['points']
+        self.start = (0, 0)
 
         self.action_space = gym.spaces.MultiDiscrete([3, 2, 2])
         self.observation_space = gym.spaces.Box(-1, 1, (45,), np.float32)
@@ -21,10 +22,12 @@ class HKEnv(gym.Env):
             load_state()
             s = wait(7)
 
-            if s['scene'] == self.scene and math.dist(self.points[0], (s['x'], s['y'])) < 2:
+            last, self.start = self.start, (s['x'], s['y'])
+            dists = [math.dist(p, self.start) for p in self.points]
+            if s['scene'] == self.scene and math.dist(last, self.start) < 2 and min(dists) < 2:
                 break
 
-        self.idx = 0
+        self.idx = dists.index(min(dists))
         self.stuck = 0
         self.hp = s['hp']
 
@@ -40,7 +43,10 @@ class HKEnv(gym.Env):
         damage = max(0, self.hp - s['hp'])
         self.hp = s['hp']
 
-        reward = gained - 0.01 - damage + 50 * won
+        closest = min(range(len(self.points)), key=lambda i: math.dist(self.points[i], (s['x'], s['y'])))
+        behind = not won and self.idx - closest >= 2
+
+        reward = gained - 0.01 - damage + 50 * won - 0.03 * behind
         finished = won or s['hp'] <= 1
         got_stuck = self.stuck >= 200
 
@@ -48,7 +54,7 @@ class HKEnv(gym.Env):
 
     def advance(self, s):
         old = self.idx
-        for i in range(old + 1, min(old + 4, len(self.points))):
+        for i in range(old + 1, min(old + 11, len(self.points))):
             if math.dist((s['x'], s['y']), self.points[i]) < 2:
                 self.idx = i
         return self.idx - old
