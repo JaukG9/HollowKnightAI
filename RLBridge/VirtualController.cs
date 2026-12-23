@@ -11,8 +11,8 @@ namespace RLBridge;
 
 public class VirtualController : InputDevice{
     readonly UdpClient udp = new(new IPEndPoint(IPAddress.Loopback, 5006));
-    readonly InputControlType[] buttons = {InputControlType.DPadLeft, InputControlType.DPadRight, InputControlType.Action1, InputControlType.Action3};
-    bool[] pressed = new bool[4];
+    readonly InputControlType[] buttons = {InputControlType.DPadLeft, InputControlType.DPadRight, InputControlType.Action1, InputControlType.Action3, InputControlType.DPadUp};
+    bool[] pressed = new bool[5];
     float lastMsg;
     bool paused;
     GameObject waypoints;
@@ -63,8 +63,8 @@ public class VirtualController : InputDevice{
         }
 
         if(paused) Time.timeScale = 0;
-        if(Time.realtimeSinceStartup - lastMsg > 0.5f) pressed = new bool[4];
+        if(Time.realtimeSinceStartup - lastMsg > 0.5f) pressed = new bool[5];
 
-        for(int i = 0; i < 4; i++) UpdateWithState(buttons[i], pressed[i], tick, dt);
+        for(int i = 0; i < 5; i++) UpdateWithState(buttons[i], pressed[i], tick, dt);
     }
 }

@@ -15,8 +15,8 @@ class HKEnv(gym.Env):
         send('points,' + ','.join(f'{x},{y}' for x, y in self.points)) # draw them in the game
         self.rates = [0] * len(SPOTS) # how often each spot reaches the next one
 
-        self.action_space = gym.spaces.MultiDiscrete([3, 2, 2])
-        self.observation_space = gym.spaces.Box(-1, 1, (45,), np.float32)
+        self.action_space = gym.spaces.MultiDiscrete([3, 2, 3])
+        self.observation_space = gym.spaces.Box(-1, 1, (61,), np.float32)
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -108,5 +108,6 @@ class HKEnv(gym.Env):
         ]
         values += [d / 15 for d in s["rays"]]
         values += [e / 15 for e in s["enemies"]]
+        values += [d / 15 for d in s["spikes"]]
 
         return np.clip(np.array(values, dtype=np.float32), -1, 1)

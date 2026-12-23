@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Sockets;
@@ -41,12 +42,21 @@ public class RLBridge : Mod{
         // data from the current scene
         string scene = GameManager.instance.sceneName;
         float[] dist = new float[16];
+        float[] spikes = new float[16];
         int terrain = 1 << 8;
+        // spikes are triggers, so the raycast has to be told to hit them
+        var filter = new ContactFilter2D{useTriggers = true, useLayerMask = true, layerMask = 1 << 17};
+        var hits = new List<RaycastHit2D>();
         for(int i = 0; i < 16; i++){
             float theta = i * Mathf.PI / 8;
             Vector2 direction = new(Mathf.Cos(theta), Mathf.Sin(theta));
             var intersection = Physics2D.Raycast(pos, direction, 15f, terrain);
             dist[i] = intersection.collider != null ? intersection.distance : 15f;
+
+            // closest spike, unless there's a wall in front of it
+            Physics2D.Raycast(pos, direction, filter, hits, dist[i]);
+            spikes[i] = hits.Where(h => h.collider.GetComponent<DamageHero>() != null)
+                .Select(h => h.distance).DefaultIfEmpty(15f).Min();
         }
         var formattedDist = dist.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
 
@@ -59,10 +69,11 @@ public class RLBridge : Mod{
             enemies[2 * i] = nearby[i].x;
             enemies[2 * i + 1] = nearby[i].y;
         }
+        var formattedSpikes = spikes.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
         var formattedEnemies = enemies.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
 
         // pass data to python
-        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)}");
+        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)}");
         byte[] data = System.Text.Encoding.UTF8.GetBytes(msg);
         udp.Send(data, data.Length);
     }

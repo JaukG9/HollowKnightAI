@@ -16,12 +16,13 @@ def act(move, jump, attack):
     set_key('left', move == 1)
     set_key('right', move == 2)
     set_key('z', jump == 1)
-    set_key('x', attack == 1 and 'x' not in held)
-    send(','.join('1' if k in held else '0' for k in ['left', 'right', 'z', 'x']))
+    set_key('x', attack > 0 and 'x' not in held)
+    set_key('up', attack == 2 and 'x' in held) # hold up for an upslash
+    send(','.join('1' if k in held else '0' for k in ['left', 'right', 'z', 'x', 'up']))
 
 def release_all():
     held.clear()
-    send('0,0,0,0')
+    send('0,0,0,0,0')
 
 def pause():
     send('pause')

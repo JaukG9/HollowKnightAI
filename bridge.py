@@ -34,7 +34,8 @@ def get_state():
         "scene": state[6],
         "rays": [float(r) for r in state[7:23]],
         "time": float(state[23]),
-        "enemies": [float(e) for e in state[24:44]]
+        "enemies": [float(e) for e in state[24:44]],
+        "spikes": [float(d) for d in state[44:60]]
     }
 
 def wait(seconds):
