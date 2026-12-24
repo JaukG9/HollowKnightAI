@@ -5,7 +5,8 @@ from bridge import wait
 from controls import held, act, release_all, load_state, teleport, send
 
 # waypoints on solid ground right before each hard part
-SPOTS = [0, 51, 64, 77, 88, 103, 118, 132, 149, 162, 177, 187, 196, 207]
+SPOTS   = [0, 51, 64, 88, 149]
+WEIGHTS = [3,  4,  4,  2,   1]  # higher = practiced more
 
 class HKEnv(gym.Env):
     def __init__(self):
@@ -22,8 +23,7 @@ class HKEnv(gym.Env):
         super().reset(seed=seed)
         release_all()
 
-        # practice the spots that fail the most
-        self.spot = random.choices(range(len(SPOTS)), [1.1 - r for r in self.rates])[0]
+        self.spot = random.choices(range(len(SPOTS)), WEIGHTS)[0]
         if options:
             self.spot = options['spot']
         self.idx = SPOTS[self.spot]
@@ -40,12 +40,14 @@ class HKEnv(gym.Env):
         self.closest = self.idx
         self.stuck = 0
         self.hp = s['hp']
+        self.hits = s['hits']
         self.last = self.progress(s)
 
         return self.get_observation(s), {}
 
     def step(self, action):
         jumped = action[1] == 1 and 'z' not in held  # holding jump is not penalized
+        slashed = action[2] > 0 and 'x' not in held
         act(*action)
         s = wait(0.1)
 
@@ -54,6 +56,8 @@ class HKEnv(gym.Env):
         self.stuck = 0 if gained else self.stuck + 1
         damage = max(0, self.hp - s['hp'])
         self.hp = s['hp']
+        hits = s['hits'] - self.hits  # enemies, doors, spikes, lifeblood...
+        self.hits = s['hits']
 
         # don't penalize recovery (just the initial fall)
         closer = 0
@@ -64,7 +68,7 @@ class HKEnv(gym.Env):
             self.last = progress
 
         died = not won and s['hp'] <= 1
-        reward = gained + closer - 0.01 - 0.075 * jumped - 3 * damage - 10 * died + 50 * won
+        reward = gained + closer - 0.01 - 0.075 * jumped - 0.05 * slashed + 0.5 * hits - 3 * damage - 10 * died + 50 * won
         finished = won or died
         got_stuck = self.stuck >= 200
 

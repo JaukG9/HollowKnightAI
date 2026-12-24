@@ -14,6 +14,10 @@ public class RLBridge : Mod{
     readonly UdpClient udp = new();
     readonly PropertyInfo loading = typeof(DebugMod.BindableFunctions).Assembly.GetType("DebugMod.SaveState").GetProperty("loadingSavestate");
 
+    // how many times each object was hit, and when it was last hit
+    readonly Dictionary<Collider2D, (int count, float time)> objects = new();
+    int nailHits = 0;
+
     public RLBridge() : base("RLBridge"){}
     public override string GetVersion() => "v0.1";
     public override void Initialize(){
@@ -27,6 +31,24 @@ public class RLBridge : Mod{
         InputManager.AttachDevice(new VirtualController());
 
         ModHooks.HeroUpdateHook += OnHeroUpdate;
+        ModHooks.SlashHitHook += OnSlashHit;
+    }
+
+    // count hits on things that matter (so not grass, poles or statues)
+    public void OnSlashHit(Collider2D other, GameObject slash){
+        bool enemy = other.GetComponent<HealthManager>() != null;
+        bool breakable = other.gameObject.layer == 8 && (other.GetComponent<Breakable>() != null || other.name == "Door" || other.name.StartsWith("Break Floor"));
+        bool hittable = other.GetComponent<DamageHero>() != null || other.GetComponent<HealthCocoon>() != null
+            || other.GetComponent<GeoRock>() != null || other.name == "Chest";
+        if(!enemy && !breakable && !hittable) return;
+
+        // spikes and stuff only count once per attempt, so they can't be farmed
+        int max = enemy || breakable ? 5 : 1;
+        bool seen = objects.TryGetValue(other, out var last);
+        if(seen && (last.count >= max || Time.time - last.time < 0.3f)) return; // this runs every frame of a slash
+
+        objects[other] = (last.count + 1, Time.time);
+        nailHits++;
     }
 
     public void OnHeroUpdate(){
@@ -75,7 +97,7 @@ public class RLBridge : Mod{
         var formattedEnemies = enemies.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
 
         // pass data to python
-        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)},{string.Join(",",names)}");
+        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)},{string.Join(",",names)},{nailHits}");
         byte[] data = System.Text.Encoding.UTF8.GetBytes(msg);
         udp.Send(data, data.Length);
     }
