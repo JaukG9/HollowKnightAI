@@ -68,7 +68,7 @@ class HKEnv(gym.Env):
             self.last = progress
 
         died = not won and s['hp'] <= 1
-        reward = gained + closer - 0.01 - 0.075 * jumped - 0.15 * slashed + 0.5 * hits - 3 * damage - 10 * died + 50 * won
+        reward = gained + closer - 0.01 - 0.075 * jumped - 0.4 * slashed + 0.5 * hits - 4 * damage - 30 * died + 50 * won
         finished = won or died
         got_stuck = self.stuck >= 200
 
