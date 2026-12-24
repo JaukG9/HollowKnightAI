@@ -1,5 +1,6 @@
 import glob, os
 from stable_baselines3 import PPO
+import hk_env
 from hk_env import HKEnv
 from controls import release_all, resume
 
@@ -9,6 +10,7 @@ print("Playing", newest)
 model = PPO.load(newest, device="cpu")
 
 # let the knight go
+hk_env.END_SECTIONS = False
 env = HKEnv()
 resume()
 try:

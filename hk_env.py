@@ -5,15 +5,18 @@ from bridge import wait
 from controls import held, act, release_all, load_state, teleport, send
 
 # waypoints on solid ground right before each hard part
-SPOTS = [0, 51, 64, 77, 88, 103, 118, 132, 149, 162, 177, 187, 196, 207]
-WEIGHTS = [1,  1,  1,  1,  1, 1.5, 1.5,   1,   1,   1,   1,   1,   1,   1]  # 103 and 118 are right before vengeflies
+SPOTS = [0, 51, 88, 149, 207]
+WEIGHTS = [1, 1, 1, 1, 1]
+END_SECTIONS = True
+SHOW_POINTS = False
 
 class HKEnv(gym.Env):
     def __init__(self):
         route = json.load(open('waypoints.json'))
         self.scene = route['scene']
         self.points = route['points']
-        send('points,' + ','.join(f'{x},{y}' for x, y in self.points))  # draw the points
+        shown = self.points if SHOW_POINTS else []
+        send(','.join(['points'] + [f'{x},{y}' for x, y in shown]))  # draw the points
         self.rates = [0] * len(SPOTS)
 
         self.action_space = gym.spaces.MultiDiscrete([3, 2, 3])
@@ -49,7 +52,9 @@ class HKEnv(gym.Env):
 
     def step(self, action):
         jumped = action[1] == 1 and 'z' not in held  # holding jump is not penalized
-        slashed = action[2] > 0 and 'x' not in held
+        free = self.in_range and action[2] == 1     # normal slashes are free when they can reach an enemy
+        slashed = action[2] > 0 and 'x' not in held and not free
+        upslashed = slashed and action[2] == 2 and self.in_range  # a normal slash would have worked
         act(*action)
         s = wait(0.1)
 
@@ -72,15 +77,16 @@ class HKEnv(gym.Env):
             self.last = progress
 
         died = not won and s['hp'] <= 1
-        reward = gained + closer - 0.01 - 0.075 * jumped - 0.15 * slashed + 0.5 * hits + 1.5 * enemy_hits - 2 * damage - 15 * died + 50 * won
+        reward = gained + closer - 0.01 - 0.075 * jumped - 0.25 * slashed - 0.1 * upslashed + 0.5 * hits + 1.5 * enemy_hits - 2 * damage - 15 * died + 50 * won
         finished = won or died
         got_stuck = self.stuck >= 200
+        passed = won or (self.spot + 1 < len(SPOTS) and self.idx >= SPOTS[self.spot + 1])
+        stopped = got_stuck or (END_SECTIONS and passed and not won)
 
-        if finished or got_stuck:
-            passed = won or (self.spot + 1 < len(SPOTS) and self.idx >= SPOTS[self.spot + 1])
+        if finished or stopped:
             self.rates[self.spot] += 0.1 * (passed - self.rates[self.spot])
 
-        return self.get_observation(s), float(reward), finished, got_stuck, {'won': won}
+        return self.get_observation(s), float(reward), finished, stopped, {'won': won}
 
     def advance(self, s):
         old = self.idx
@@ -126,6 +132,7 @@ class HKEnv(gym.Env):
 
         # 1 if a normal slash can reach an enemy (3.3 units, plus a bit for the enemy's width)
         enemies = zip(s["enemies"][::2], s["enemies"][1::2])
-        values.append(1.0 if any(abs(x) < 3.5 and abs(y) < 1.5 for x, y in enemies) else 0.0)
+        self.in_range = any(abs(x) < 3.5 and abs(y) < 1.5 for x, y in enemies)
+        values.append(1.0 if self.in_range else 0.0)
 
         return np.clip(np.array(values, dtype=np.float32), -1, 1)
