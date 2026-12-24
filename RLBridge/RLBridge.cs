@@ -34,10 +34,14 @@ public class RLBridge : Mod{
         ModHooks.SlashHitHook += OnSlashHit;
     }
 
+    // doors and breakable floors
+    bool IsBreakable(Collider2D c) => c.gameObject.layer == 8
+        && (c.GetComponent<Breakable>() != null || c.name == "Door" || c.name.StartsWith("Break Floor"));
+
     // count hits on things that matter (so not grass, poles or statues)
     public void OnSlashHit(Collider2D other, GameObject slash){
         bool enemy = other.GetComponent<HealthManager>() != null;
-        bool breakable = other.gameObject.layer == 8 && (other.GetComponent<Breakable>() != null || other.name == "Door" || other.name.StartsWith("Break Floor"));
+        bool breakable = IsBreakable(other);
         bool hittable = other.GetComponent<DamageHero>() != null || other.GetComponent<HealthCocoon>() != null
             || other.GetComponent<GeoRock>() != null || other.name == "Chest";
         if(!enemy && !breakable && !hittable) return;
@@ -96,8 +100,13 @@ public class RLBridge : Mod{
         var formattedSpikes = spikes.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
         var formattedEnemies = enemies.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
 
+        // closest breakable (the game turns its collider off once it's broken)
+        Vector2 breakable = Physics2D.OverlapCircleAll(pos, 15f, terrain).Where(IsBreakable)
+            .Select(c => c.ClosestPoint(pos) - pos).OrderBy(d => d.magnitude)
+            .DefaultIfEmpty(new Vector2(15f, 15f)).First();
+
         // pass data to python
-        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)},{string.Join(",",names)},{nailHits}");
+        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)},{string.Join(",",names)},{nailHits},{breakable.x:F3},{breakable.y:F3}");
         byte[] data = System.Text.Encoding.UTF8.GetBytes(msg);
         udp.Send(data, data.Length);
     }
