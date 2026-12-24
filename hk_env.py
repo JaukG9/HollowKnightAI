@@ -5,8 +5,8 @@ from bridge import wait
 from controls import held, act, release_all, load_state, teleport, send
 
 # waypoints on solid ground right before each hard part
-SPOTS   = [0, 51, 64, 88, 149]
-WEIGHTS = [3,  4,  4,  2,   1]  # higher = practiced more
+SPOTS = [0, 51, 64, 77, 88, 103, 118, 132, 149, 162, 177, 187, 196, 207]
+WEIGHTS = [1,  1,  1,  1,  1, 1.5, 1.5,   1,   1,   1,   1,   1,   1,   1]  # 103 and 118 are right before vengeflies
 
 class HKEnv(gym.Env):
     def __init__(self):
@@ -17,13 +17,14 @@ class HKEnv(gym.Env):
         self.rates = [0] * len(SPOTS)
 
         self.action_space = gym.spaces.MultiDiscrete([3, 2, 3])
-        self.observation_space = gym.spaces.Box(-1, 1, (73,), np.float32)
+        self.observation_space = gym.spaces.Box(-1, 1, (74,), np.float32)
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
         release_all()
 
-        self.spot = random.choices(range(len(SPOTS)), WEIGHTS)[0]
+        # practice the spots that fail the most
+        self.spot = random.choices(range(len(SPOTS)), [w * (1.1 - r) for w, r in zip(WEIGHTS, self.rates)])[0]
         if options:
             self.spot = options['spot']
         self.idx = SPOTS[self.spot]
@@ -71,7 +72,7 @@ class HKEnv(gym.Env):
             self.last = progress
 
         died = not won and s['hp'] <= 1
-        reward = gained + closer - 0.01 - 0.075 * jumped - 0.15 * slashed + 0.5 * hits + 2 * enemy_hits - 4 * damage - 30 * died + 50 * won
+        reward = gained + closer - 0.01 - 0.075 * jumped - 0.15 * slashed + 0.5 * hits + 1.5 * enemy_hits - 2 * damage - 15 * died + 50 * won
         finished = won or died
         got_stuck = self.stuck >= 200
 
@@ -120,7 +121,11 @@ class HKEnv(gym.Env):
         values += [d / 15 for d in s["rays"]]
         values += [e / 15 for e in s["enemies"]]
         values += [d / 15 for d in s["spikes"]]
-        values += s["names"]  # 1 = vengefly, -1 = crawlid
+        values += s["names"]                        # 1 = vengefly, -1 = crawlid
         values += [d / 15 for d in s["breakable"]]  # closest door or breakable floor
+
+        # 1 if a normal slash can reach an enemy (3.3 units, plus a bit for the enemy's width)
+        enemies = zip(s["enemies"][::2], s["enemies"][1::2])
+        values.append(1.0 if any(abs(x) < 3.5 and abs(y) < 1.5 for x, y in enemies) else 0.0)
 
         return np.clip(np.array(values, dtype=np.float32), -1, 1)
