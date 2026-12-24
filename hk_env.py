@@ -41,6 +41,7 @@ class HKEnv(gym.Env):
         self.stuck = 0
         self.hp = s['hp']
         self.hits = s['hits']
+        self.enemy_hits = s['enemy_hits']
         self.last = self.progress(s)
 
         return self.get_observation(s), {}
@@ -56,8 +57,10 @@ class HKEnv(gym.Env):
         self.stuck = 0 if gained else self.stuck + 1
         damage = max(0, self.hp - s['hp'])
         self.hp = s['hp']
-        hits = s['hits'] - self.hits  # enemies, doors, spikes, lifeblood...
+        hits = s['hits'] - self.hits  # doors, spikes, lifeblood...
         self.hits = s['hits']
+        enemy_hits = s['enemy_hits'] - self.enemy_hits
+        self.enemy_hits = s['enemy_hits']
 
         # don't penalize recovery (just the initial fall)
         closer = 0
@@ -68,7 +71,7 @@ class HKEnv(gym.Env):
             self.last = progress
 
         died = not won and s['hp'] <= 1
-        reward = gained + closer - 0.01 - 0.075 * jumped - 0.4 * slashed + 0.5 * hits - 4 * damage - 30 * died + 50 * won
+        reward = gained + closer - 0.01 - 0.075 * jumped - 0.15 * slashed + 0.5 * hits + 2 * enemy_hits - 4 * damage - 30 * died + 50 * won
         finished = won or died
         got_stuck = self.stuck >= 200
 

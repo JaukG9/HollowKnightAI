@@ -41,7 +41,8 @@ def get_state():
         "spikes": [float(d) for d in state[44:60]],
         "names": [int(n) for n in state[60:70]],
         "hits": int(state[70]),
-        "breakable": [float(d) for d in state[71:73]]
+        "breakable": [float(d) for d in state[71:73]],
+        "enemy_hits": int(state[73])
     }
 
 # wait for some amount of in-game seconds (works with timescale)

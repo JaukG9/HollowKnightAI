@@ -17,6 +17,7 @@ public class RLBridge : Mod{
     // how many times each object was hit, and when it was last hit
     readonly Dictionary<Collider2D, (int count, float time)> objects = new();
     int nailHits = 0;
+    int enemyHits = 0;
 
     public RLBridge() : base("RLBridge"){}
     public override string GetVersion() => "v0.1";
@@ -52,7 +53,8 @@ public class RLBridge : Mod{
         if(seen && (last.count >= max || Time.time - last.time < 0.3f)) return; // this runs every frame of a slash
 
         objects[other] = (last.count + 1, Time.time);
-        nailHits++;
+        if(enemy) enemyHits++;
+        else nailHits++;
     }
 
     public void OnHeroUpdate(){
@@ -106,7 +108,7 @@ public class RLBridge : Mod{
             .DefaultIfEmpty(new Vector2(15f, 15f)).First();
 
         // pass data to python
-        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)},{string.Join(",",names)},{nailHits},{breakable.x:F3},{breakable.y:F3}");
+        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)},{string.Join(",",names)},{nailHits},{breakable.x:F3},{breakable.y:F3},{enemyHits}");
         byte[] data = System.Text.Encoding.UTF8.GetBytes(msg);
         udp.Send(data, data.Length);
     }
