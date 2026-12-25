@@ -36,15 +36,13 @@ public class RLBridge : Mod{
     }
 
     // doors and breakable floors
-    bool IsBreakable(Collider2D c) => c.gameObject.layer == 8
-        && (c.GetComponent<Breakable>() != null || c.name == "Door" || c.name.StartsWith("Break Floor"));
+    bool IsBreakable(Collider2D c) => c.gameObject.layer == 8 && (c.GetComponent<Breakable>() != null || c.name == "Door" || c.name.StartsWith("Break Floor"));
 
-    // count hits on things that matter (so not grass, poles or statues)
+    // only count hits on important stuff (not grass, poles or statues)
     public void OnSlashHit(Collider2D other, GameObject slash){
         bool enemy = other.GetComponent<HealthManager>() != null;
         bool breakable = IsBreakable(other);
-        bool hittable = other.GetComponent<DamageHero>() != null || other.GetComponent<HealthCocoon>() != null
-            || other.GetComponent<GeoRock>() != null || other.name == "Chest";
+        bool hittable = other.GetComponent<DamageHero>() != null || other.GetComponent<HealthCocoon>() != null || other.GetComponent<GeoRock>() != null || other.name == "Chest";
         if(!enemy && !breakable && !hittable) return;
 
         // spikes and stuff only count once per attempt, so they can't be farmed
@@ -59,7 +57,7 @@ public class RLBridge : Mod{
 
     public void OnHeroUpdate(){
         var hero = HeroController.instance;
-        if(hero == null || (bool)loading.GetValue(null)) return;
+        if(hero == null || (bool) loading.GetValue(null)) return;
 
         // data from the player
         Vector2 pos = hero.transform.position;
@@ -73,7 +71,8 @@ public class RLBridge : Mod{
         float[] dist = new float[16];
         float[] spikes = new float[16];
         int terrain = 1 << 8;
-        // spikes are triggers, so the raycast has to be told to hit them
+
+        // raycasting for walls & spikes
         var filter = new ContactFilter2D{useTriggers = true, useLayerMask = true, layerMask = 1 << 17};
         var hits = new List<RaycastHit2D>();
         for(int i = 0; i < 16; i++){
@@ -103,7 +102,7 @@ public class RLBridge : Mod{
         var formattedSpikes = spikes.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
         var formattedEnemies = enemies.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
 
-        // closest breakable (the game turns its collider off once it's broken)
+        // closest breakable object
         Vector2 breakable = Physics2D.OverlapCircleAll(pos, 15f, terrain).Where(IsBreakable)
             .Select(c => c.ClosestPoint(pos) - pos).OrderBy(d => d.magnitude)
             .DefaultIfEmpty(new Vector2(15f, 15f)).First();

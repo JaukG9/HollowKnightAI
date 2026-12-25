@@ -1,4 +1,4 @@
-import glob, os
+import glob, os, sys
 from stable_baselines3 import PPO
 import hk_env
 from hk_env import HKEnv
@@ -9,20 +9,28 @@ newest = max(glob.glob("checkpoints/*.zip") + glob.glob("ppo.zip"), key=os.path.
 print("Playing", newest)
 model = PPO.load(newest, device="cpu")
 
+# number of runs, like: python play.py 10
+runs = int(sys.argv[1]) if len(sys.argv) > 1 else 1
+wins = 0
+
 # let the knight go
 hk_env.END_SECTIONS = False
 env = HKEnv()
 resume()
 try:
-    obs, _ = env.reset(options={'spot': 0})  # start at spot 0 (start of the path)
-    done = False
+    for run in range(runs):
+        obs, _ = env.reset(options={'spot': 0})
+        done = False
 
-    # run the model until it dies or wins
-    while not done:
-        action, _ = model.predict(obs)
-        obs, _, finished, got_stuck, info = env.step(action)
-        done = finished or got_stuck
+        # run the model until it dies, wins, or gets stuck
+        while not done:
+            action, _ = model.predict(obs)
+            obs, _, finished, got_stuck, info = env.step(action)
+            done = finished or got_stuck
 
-    print("Won!" if info["won"] else f"Got to waypoint {env.idx} of {len(env.points) - 1}")
+        wins += info["won"]
+        print(f"Run {run + 1}:", "Won!" if info["won"] else f"Got to waypoint {env.idx} of {len(env.points) - 1}")
+
+    print(f"Won {wins} of {runs}")
 finally:
     release_all()

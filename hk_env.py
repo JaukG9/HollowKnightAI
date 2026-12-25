@@ -4,9 +4,9 @@ import gymnasium as gym
 from bridge import wait
 from controls import held, act, release_all, load_state, teleport, send, hurt
 
-# start, before the platforms, before the vengeflies, after the vengeflies
+# controls for training
 SPOTS = [0, 51, 94, 132]
-WEIGHTS = [1, 1, 3, 1]
+WEIGHTS = [5, 1, 3, 1]
 END_SECTIONS = True
 SHOW_POINTS = False
 
@@ -91,7 +91,7 @@ class HKEnv(gym.Env):
             self.last = progress
 
         died = not won and s['hp'] <= 1
-        reward = gained + closer - 0.02 - 0.1 * jumped - 0.2 * slashed - 0.15 * wasted - 0.1 * upslashed + 0.5 * hits + 0.25 * wall_hits + 1.5 * enemy_hits - 3 * damage - 25 * died + 50 * won
+        reward = gained + closer - 0.02 - 0.1 * jumped - 0.2 * slashed - 0.3 * wasted - 0.1 * upslashed + 0.5 * hits + 0.25 * wall_hits + 2.5 * enemy_hits - 5 * damage - 40 * died + 50 * won
         reward += 2.5 * healed + 0.03 * soul - 0.2 * failed_heal
         finished = won or died
         got_stuck = self.stuck >= 120
