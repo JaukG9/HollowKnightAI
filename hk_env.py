@@ -2,11 +2,11 @@ import json, math, random
 import numpy as np
 import gymnasium as gym
 from bridge import wait
-from controls import held, act, release_all, load_state, teleport, send
+from controls import held, act, release_all, load_state, teleport, send, hurt
 
-# waypoints on solid ground right before each hard part
-SPOTS = [0, 51, 88, 149, 207]
-WEIGHTS = [1, 1, 1, 1, 1]
+# start, before the platforms, before the vengeflies, after the vengeflies
+SPOTS = [0, 51, 94, 132]
+WEIGHTS = [1, 1, 3, 1]
 END_SECTIONS = True
 SHOW_POINTS = False
 
@@ -19,8 +19,8 @@ class HKEnv(gym.Env):
         send(','.join(['points'] + [f'{x},{y}' for x, y in shown]))  # draw the points
         self.rates = [0] * len(SPOTS)
 
-        self.action_space = gym.spaces.MultiDiscrete([3, 2, 3])
-        self.observation_space = gym.spaces.Box(-1, 1, (74,), np.float32)
+        self.action_space = gym.spaces.MultiDiscrete([3, 2, 4])
+        self.observation_space = gym.spaces.Box(-1, 1, (76,), np.float32)
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -36,6 +36,8 @@ class HKEnv(gym.Env):
             load_state()
             wait(1)
             teleport(*self.points[self.idx])
+            if not options and random.random() < 0.3:
+                hurt(random.randint(1, 2), 66)  # practice healing
             s = wait(1)
 
             if s['scene'] == self.scene and s['hp'] > 1 and math.dist(self.points[self.idx], (s['x'], s['y'])) < 2:
@@ -46,6 +48,7 @@ class HKEnv(gym.Env):
         self.hp = s['hp']
         self.hits = s['hits']
         self.enemy_hits = s['enemy_hits']
+        self.soul = s['soul']
         self.last = self.progress(s)
 
         return self.get_observation(s), {}
@@ -53,20 +56,31 @@ class HKEnv(gym.Env):
     def step(self, action):
         jumped = action[1] == 1 and 'z' not in held  # holding jump is not penalized
         free = self.in_range and action[2] == 1     # normal slashes are free when they can reach an enemy
-        slashed = action[2] > 0 and 'x' not in held and not free
-        upslashed = slashed and action[2] == 2 and self.in_range  # a normal slash would have worked
-        act(*action)
-        s = wait(0.1)
+        slashed = action[2] in (1, 2) and 'x' not in held and not free
+        upslashed = slashed and action[2] == 2 and self.in_range    # a normal slash would have worked
+        wasted = slashed and not self.near_wall                     # no enemy or door in reach
+        healing = action[2] == 3 and self.can_heal
+        failed_heal = action[2] == 3 and not self.can_heal
+        if healing:
+            s = self.heal()
+            jumped = False
+        else:
+            act(action[0], action[1], 0 if failed_heal else action[2])
+            s = wait(0.1)
 
         won = s['scene'] != self.scene
         gained = 0 if won else self.advance(s)
         self.stuck = 0 if gained else self.stuck + 1
         damage = max(0, self.hp - s['hp'])
+        healed = healing and s['hp'] > self.hp
         self.hp = s['hp']
         hits = s['hits'] - self.hits  # doors, spikes, lifeblood...
         self.hits = s['hits']
+        wall_hits = hits if self.near_wall else 0  # breakable walls are worth a bit more
         enemy_hits = s['enemy_hits'] - self.enemy_hits
         self.enemy_hits = s['enemy_hits']
+        soul = max(0, s['soul'] - self.soul)
+        self.soul = s['soul']
 
         # don't penalize recovery (just the initial fall)
         closer = 0
@@ -77,16 +91,28 @@ class HKEnv(gym.Env):
             self.last = progress
 
         died = not won and s['hp'] <= 1
-        reward = gained + closer - 0.01 - 0.075 * jumped - 0.25 * slashed - 0.1 * upslashed + 0.5 * hits + 1.5 * enemy_hits - 2 * damage - 15 * died + 50 * won
+        reward = gained + closer - 0.02 - 0.1 * jumped - 0.2 * slashed - 0.15 * wasted - 0.1 * upslashed + 0.5 * hits + 0.25 * wall_hits + 1.5 * enemy_hits - 3 * damage - 25 * died + 50 * won
+        reward += 2.5 * healed + 0.03 * soul - 0.2 * failed_heal
         finished = won or died
-        got_stuck = self.stuck >= 200
+        got_stuck = self.stuck >= 120
         passed = won or (self.spot + 1 < len(SPOTS) and self.idx >= SPOTS[self.spot + 1])
-        stopped = got_stuck or (END_SECTIONS and passed and not won)
+        mastered = self.rates[self.spot] >= 0.9
+        stopped = got_stuck or (END_SECTIONS and passed and not won and not mastered)
 
         if finished or stopped:
             self.rates[self.spot] += 0.1 * (passed - self.rates[self.spot])
 
         return self.get_observation(s), float(reward), finished, stopped, {'won': won}
+
+    # hold the heal button until it heals, gets hit, or 2 seconds pass
+    def heal(self):
+        for _ in range(20):
+            act(0, 0, 3)
+            s = wait(0.1)
+            if s['hp'] != self.hp:
+                break
+        release_all()
+        return s
 
     def advance(self, s):
         old = self.idx
@@ -129,10 +155,15 @@ class HKEnv(gym.Env):
         values += [d / 15 for d in s["spikes"]]
         values += s["names"]                        # 1 = vengefly, -1 = crawlid
         values += [d / 15 for d in s["breakable"]]  # closest door or breakable floor
+        self.near_wall = max(abs(d) for d in s["breakable"]) < 4
 
         # 1 if a normal slash can reach an enemy (3.3 units, plus a bit for the enemy's width)
         enemies = zip(s["enemies"][::2], s["enemies"][1::2])
         self.in_range = any(abs(x) < 3.5 and abs(y) < 1.5 for x, y in enemies)
         values.append(1.0 if self.in_range else 0.0)
+
+        # healing takes 33 soul and only works on the ground
+        self.can_heal = s['grounded'] and s['soul'] >= 33 and s['hp'] < 5
+        values += [s['soul'] / 99, 1.0 if self.can_heal else 0.0]
 
         return np.clip(np.array(values, dtype=np.float32), -1, 1)

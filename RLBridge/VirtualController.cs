@@ -11,8 +11,8 @@ namespace RLBridge;
 
 public class VirtualController : InputDevice{
     readonly UdpClient udp = new(new IPEndPoint(IPAddress.Loopback, 5006));
-    readonly InputControlType[] buttons = {InputControlType.DPadLeft, InputControlType.DPadRight, InputControlType.Action1, InputControlType.Action3, InputControlType.DPadUp};
-    bool[] pressed = new bool[5];
+    readonly InputControlType[] buttons = {InputControlType.DPadLeft, InputControlType.DPadRight, InputControlType.Action1, InputControlType.Action3, InputControlType.DPadUp, InputControlType.Action2};
+    bool[] pressed = new bool[6];
     float lastMsg;
     bool paused;
     GameObject waypoints;
@@ -52,6 +52,11 @@ public class VirtualController : InputDevice{
                 hero.transform.position = new Vector3(p[0], p[1], hero.transform.position.z);
                 hero.SetHazardRespawn(hero.transform.position, true);
             }
+            else if(msg.StartsWith("hurt")){
+                var p = Numbers(msg);
+                HeroController.instance.TakeHealth((int) p[0]);
+                HeroController.instance.AddMPCharge((int) p[1]);
+            }
             else if(msg.StartsWith("points")) DrawWaypoints(Numbers(msg));
             else if(msg == "pause") paused = true;
             else if(msg == "resume"){
@@ -63,8 +68,8 @@ public class VirtualController : InputDevice{
         }
 
         if(paused) Time.timeScale = 0;
-        if(Time.realtimeSinceStartup - lastMsg > 0.5f) pressed = new bool[5];
+        if(Time.realtimeSinceStartup - lastMsg > 0.5f) pressed = new bool[6];
 
-        for(int i = 0; i < 5; i++) UpdateWithState(buttons[i], pressed[i], tick, dt);
+        for(int i = 0; i < 6; i++) UpdateWithState(buttons[i], pressed[i], tick, dt);
     }
 }
