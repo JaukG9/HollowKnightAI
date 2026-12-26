@@ -1,7 +1,8 @@
 import json, math
 from bridge import get_state
+from hk_env import SCENE
 
-ROUTE_NAME = "dirtmouth_1"
+ROUTE_NAME = SCENE
 
 s = get_state()
 start_scene = s["scene"]

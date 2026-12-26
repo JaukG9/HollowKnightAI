@@ -5,11 +5,21 @@ from bridge import wait
 from controls import held, act, release_all, load_state, teleport, send, hurt
 
 # controls for training
-SCENE = "dirtmouth_1"
+SCENE = "crossroads_13_1"
 SPOTS = {"kings_pass": [0, 51, 94, 132],
-         "dirtmouth_1": [0],}
+         "dirtmouth_1": [0],
+         "crossroads_01_1": [0],
+         "crossroads_07_1": [0],
+         "crossroads_33_1": [0],
+         "crossroads_13_1": [0],
+         "crossroads_42_1": [0]}
 WEIGHTS = {"kings_pass": [6, 4, 2, 1],
-           "dirtmouth_1": [1]}
+           "dirtmouth_1": [1],
+           "crossroads_01_1": [1],
+           "crossroads_07_1": [1],
+           "crossroads_33_1": [1],
+           "crossroads_13_1": [1],
+           "crossroads_42_1": [1]}
 END_SECTIONS = True
 SHOW_POINTS = True
 
