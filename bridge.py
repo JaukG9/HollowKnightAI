@@ -32,7 +32,7 @@ def get_state():
         "y": float(state[1]),
         "vx": float(state[2]),
         "vy": float(state[3]),
-        "grounded": state[4] == '1',
+        "grounded": state[4] == "1",
         "hp": int(state[5]),
         "scene": state[6],
         "rays": [float(r) for r in state[7:23]],

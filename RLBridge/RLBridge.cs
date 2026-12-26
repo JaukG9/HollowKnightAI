@@ -12,7 +12,8 @@ namespace RLBridge;
 
 public class RLBridge : Mod{
     readonly UdpClient udp = new();
-    readonly PropertyInfo loading = typeof(DebugMod.BindableFunctions).Assembly.GetType("DebugMod.SaveState").GetProperty("loadingSavestate");
+    readonly PropertyInfo loading = typeof(DebugMod.BindableFunctions).Assembly.GetType("DebugMod.SaveState")
+        .GetProperty("loadingSavestate");
 
     // how many times each object was hit, and when it was last hit
     readonly Dictionary<Collider2D, (int count, float time)> objects = new();
@@ -36,13 +37,15 @@ public class RLBridge : Mod{
     }
 
     // doors and breakable floors
-    bool IsBreakable(Collider2D c) => c.gameObject.layer == 8 && (c.GetComponent<Breakable>() != null || c.name == "Door" || c.name.StartsWith("Break Floor"));
+    bool IsBreakable(Collider2D c) => c.gameObject.layer == 8
+        && (c.GetComponent<Breakable>() != null || c.name == "Door" || c.name.StartsWith("Break Floor"));
 
     // only count hits on important stuff (not grass, poles or statues)
     public void OnSlashHit(Collider2D other, GameObject slash){
         bool enemy = other.GetComponent<HealthManager>() != null;
         bool breakable = IsBreakable(other);
-        bool hittable = other.GetComponent<DamageHero>() != null || other.GetComponent<HealthCocoon>() != null || other.GetComponent<GeoRock>() != null || other.name == "Chest";
+        bool hittable = other.GetComponent<DamageHero>() != null || other.GetComponent<HealthCocoon>() != null
+            || other.GetComponent<GeoRock>() != null || other.name == "Chest";
         if(!enemy && !breakable && !hittable) return;
 
         // spikes and stuff only count once per attempt, so they can't be farmed
@@ -86,19 +89,22 @@ public class RLBridge : Mod{
             spikes[i] = hits.Where(h => h.collider.GetComponent<DamageHero>() != null)
                 .Select(h => h.distance).DefaultIfEmpty(15f).Min();
         }
+
         var formattedDist = dist.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
 
         float[] enemies = Enumerable.Repeat(15f, 20).ToArray();
         int[] names = new int[10]; // 1 = vengefly, -1 = crawlid, 0 = anything else or empty
         var nearby = Physics2D.OverlapCircleAll(pos, 15f, 1 << 11)
             .Where(c => c.GetComponent<HealthManager>() != null)
-            .Select(c => (offset: (Vector2) c.transform.position - pos, name: c.name.StartsWith("Buzzer") ? 1 : c.name.StartsWith("Crawler") ? -1 : 0))
+            .Select(c => (offset: (Vector2) c.transform.position - pos,
+                name: c.name.StartsWith("Buzzer") ? 1 : c.name.StartsWith("Crawler") ? -1 : 0))
             .Distinct().OrderBy(e => e.offset.magnitude).Take(10).ToArray();
         for(int i = 0; i < nearby.Length; i++){
             enemies[2 * i] = nearby[i].offset.x;
             enemies[2 * i + 1] = nearby[i].offset.y;
             names[i] = nearby[i].name;
         }
+
         var formattedSpikes = spikes.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
         var formattedEnemies = enemies.Select(d => d.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
 

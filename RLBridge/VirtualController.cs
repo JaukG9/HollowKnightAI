@@ -11,7 +11,8 @@ namespace RLBridge;
 
 public class VirtualController : InputDevice{
     readonly UdpClient udp = new(new IPEndPoint(IPAddress.Loopback, 5006));
-    readonly InputControlType[] buttons = {InputControlType.DPadLeft, InputControlType.DPadRight, InputControlType.Action1, InputControlType.Action3, InputControlType.DPadUp, InputControlType.Action2};
+    readonly InputControlType[] buttons = {InputControlType.DPadLeft, InputControlType.DPadRight,
+        InputControlType.Action1, InputControlType.Action3, InputControlType.DPadUp, InputControlType.Action2};
     bool[] pressed = new bool[6];
     float lastMsg;
     bool paused;
@@ -22,7 +23,8 @@ public class VirtualController : InputDevice{
     }
 
     // numbers after the command name
-    float[] Numbers(string msg) => msg.Split(',').Skip(1).Select(n => float.Parse(n, CultureInfo.InvariantCulture)).ToArray();
+    float[] Numbers(string msg) => msg.Split(',').Skip(1)
+        .Select(n => float.Parse(n, CultureInfo.InvariantCulture)).ToArray();
 
     void DrawWaypoints(float[] p){
         Object.Destroy(waypoints);
@@ -51,19 +53,16 @@ public class VirtualController : InputDevice{
                 var hero = HeroController.instance;
                 hero.transform.position = new Vector3(p[0], p[1], hero.transform.position.z);
                 hero.SetHazardRespawn(hero.transform.position, true);
-            }
-            else if(msg.StartsWith("hurt")){
+            }else if(msg.StartsWith("hurt")){
                 var p = Numbers(msg);
                 HeroController.instance.TakeHealth((int) p[0]);
                 HeroController.instance.AddMPCharge((int) p[1]);
-            }
-            else if(msg.StartsWith("points")) DrawWaypoints(Numbers(msg));
+            }else if(msg.StartsWith("points")) DrawWaypoints(Numbers(msg));
             else if(msg == "pause") paused = true;
             else if(msg == "resume"){
                 paused = false;
                 Time.timeScale = ReflectionHelper.GetField<DebugMod.DebugMod, float>("CurrentTimeScale");
-            }
-            else pressed = msg.Split(',').Select(p => p == "1").ToArray();
+            }else pressed = msg.Split(',').Select(p => p == "1").ToArray();
             lastMsg = Time.realtimeSinceStartup;
         }
 

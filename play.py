@@ -19,7 +19,7 @@ env = HKEnv()
 resume()
 try:
     for run in range(runs):
-        obs, _ = env.reset(options={'spot': 0})
+        obs, _ = env.reset(options={"spot": 0})
         done = False
 
         # run the model until it dies, wins, or gets stuck

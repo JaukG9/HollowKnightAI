@@ -10,7 +10,7 @@ class SafeCheckpoint(CheckpointCallback):
     def _on_rollout_end(self):
         release_all()
         pause()
-        print(' | '.join(f'{s}: {r:.0%}' for s, r in zip(SPOTS[SCENE], env.rates)))
+        print(" | ".join(f"{s}: {r:.0%}" for s, r in zip(SPOTS[SCENE], env.rates)))
 
     def _on_rollout_start(self):
         resume()
@@ -21,7 +21,8 @@ if saves:
     print("Continuing from", newest)
     model = PPO.load(newest, env, device="cpu")
 else:
-    model = PPO("MlpPolicy", env, device="cpu", verbose=1, gamma=0.995, ent_coef=0.01, n_steps=2048, policy_kwargs=dict(net_arch=[256, 256]))
+    model = PPO("MlpPolicy", env, device="cpu", verbose=1, gamma=0.995, ent_coef=0.01, n_steps=2048,
+        policy_kwargs=dict(net_arch=[256, 256]))
 
 resume()
 time.sleep(3)
