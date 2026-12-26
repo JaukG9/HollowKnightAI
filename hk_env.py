@@ -5,19 +5,23 @@ from bridge import wait
 from controls import held, act, release_all, load_state, teleport, send, hurt
 
 # controls for training
-SPOTS = [0, 51, 94, 132]
-WEIGHTS = [5, 1, 3, 1]
+SCENE = "dirtmouth_1"
+SPOTS = {"kings_pass": [0, 51, 94, 132],
+         "dirtmouth_1": [0],}
+WEIGHTS = {"kings_pass": [6, 4, 2, 1],
+           "dirtmouth_1": [1]}
 END_SECTIONS = True
-SHOW_POINTS = False
+SHOW_POINTS = True
 
 class HKEnv(gym.Env):
     def __init__(self):
-        route = json.load(open('waypoints.json'))
+        route = json.load(open(f'routes/{SCENE}.json'))
         self.scene = route['scene']
+        self.next_scene = route['next']
         self.points = route['points']
         shown = self.points if SHOW_POINTS else []
         send(','.join(['points'] + [f'{x},{y}' for x, y in shown]))  # draw the points
-        self.rates = [0] * len(SPOTS)
+        self.rates = [0] * len(SPOTS[SCENE])
 
         self.action_space = gym.spaces.MultiDiscrete([3, 2, 4])
         self.observation_space = gym.spaces.Box(-1, 1, (76,), np.float32)
@@ -27,10 +31,10 @@ class HKEnv(gym.Env):
         release_all()
 
         # practice the spots that fail the most
-        self.spot = random.choices(range(len(SPOTS)), [w * (1.1 - r) for w, r in zip(WEIGHTS, self.rates)])[0]
+        self.spot = random.choices(range(len(SPOTS[SCENE])), [w * (1.1 - r) for w, r in zip(WEIGHTS[SCENE], self.rates)])[0]
         if options:
             self.spot = options['spot']
-        self.idx = SPOTS[self.spot]
+        self.idx = SPOTS[SCENE][self.spot]
 
         while True:
             load_state()
@@ -68,8 +72,9 @@ class HKEnv(gym.Env):
             act(action[0], action[1], 0 if failed_heal else action[2])
             s = wait(0.1)
 
-        won = s['scene'] != self.scene
-        gained = 0 if won else self.advance(s)
+        left = s['scene'] != self.scene
+        won = s['scene'] == self.next_scene
+        gained = 0 if left else self.advance(s)
         self.stuck = 0 if gained else self.stuck + 1
         damage = max(0, self.hp - s['hp'])
         healed = healing and s['hp'] > self.hp
@@ -84,20 +89,20 @@ class HKEnv(gym.Env):
 
         # don't penalize recovery (just the initial fall)
         closer = 0
-        if not won:
+        if not left:
             self.closest = self.find_closest(s)
             progress = self.progress(s)
             closer = progress - self.last
             self.last = progress
 
-        died = not won and s['hp'] <= 1
+        died = not left and s['hp'] <= 1
         reward = gained + closer - 0.02 - 0.1 * jumped - 0.2 * slashed - 0.3 * wasted - 0.1 * upslashed + 0.5 * hits + 0.25 * wall_hits + 2.5 * enemy_hits - 5 * damage - 40 * died + 50 * won
         reward += 2.5 * healed + 0.03 * soul - 0.2 * failed_heal
-        finished = won or died
+        finished = left or died
         got_stuck = self.stuck >= 120
-        passed = won or (self.spot + 1 < len(SPOTS) and self.idx >= SPOTS[self.spot + 1])
+        passed = won or (self.spot + 1 < len(SPOTS[SCENE]) and self.idx >= SPOTS[SCENE][self.spot + 1])
         mastered = self.rates[self.spot] >= 0.9
-        stopped = got_stuck or (END_SECTIONS and passed and not won and not mastered)
+        stopped = got_stuck or (END_SECTIONS and passed and not left and not mastered)
 
         if finished or stopped:
             self.rates[self.spot] += 0.1 * (passed - self.rates[self.spot])

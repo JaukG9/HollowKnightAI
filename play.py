@@ -1,11 +1,11 @@
 import glob, os, sys
 from stable_baselines3 import PPO
 import hk_env
-from hk_env import HKEnv
+from hk_env import HKEnv, SCENE
 from controls import release_all, resume
 
 # load the newest model
-newest = max(glob.glob("checkpoints/*.zip") + glob.glob("ppo.zip"), key=os.path.getmtime)
+newest = max(glob.glob(f"checkpoints/{SCENE}/*.zip") + glob.glob(f"models/ppo_{SCENE}.zip"), key=os.path.getmtime)
 print("Playing", newest)
 model = PPO.load(newest, device="cpu")
 

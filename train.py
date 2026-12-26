@@ -1,7 +1,7 @@
 import glob, os, time
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import CheckpointCallback
-from hk_env import HKEnv, SPOTS
+from hk_env import HKEnv, SCENE, SPOTS
 from controls import release_all, pause, resume
 
 env = HKEnv()
@@ -10,12 +10,12 @@ class SafeCheckpoint(CheckpointCallback):
     def _on_rollout_end(self):
         release_all()
         pause()
-        print(' | '.join(f'{s}: {r:.0%}' for s, r in zip(SPOTS, env.rates)))
+        print(' | '.join(f'{s}: {r:.0%}' for s, r in zip(SPOTS[SCENE], env.rates)))
 
     def _on_rollout_start(self):
         resume()
 
-saves = glob.glob("checkpoints/*.zip") + glob.glob("ppo.zip")
+saves = glob.glob(f"checkpoints/{SCENE}/*.zip") + glob.glob(f"models/ppo_{SCENE}.zip")
 if saves:
     newest = max(saves, key=os.path.getmtime)
     print("Continuing from", newest)
@@ -26,8 +26,8 @@ else:
 resume()
 time.sleep(3)
 try:
-    model.learn(1_000_000, callback=SafeCheckpoint(10_000, "checkpoints"), reset_num_timesteps=False)
+    model.learn(1_000_000, callback=SafeCheckpoint(10_000, f"checkpoints/{SCENE}"), reset_num_timesteps=False)
 finally:
     release_all()
     resume()
-    model.save("ppo")
+    model.save(f"models/ppo_{SCENE}")
