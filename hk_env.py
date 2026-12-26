@@ -4,32 +4,14 @@ import gymnasium as gym
 from bridge import wait
 from controls import held, act, release_all, load_state, teleport, send, hurt
 
-# controls for training
+# locations + controls for training
+with open("locations.json", "r") as locations:
+    location_info = json.load(locations)
+
 SCENE = "crossroads_21_1"
-SPOTS = {"kings_pass": [0, 51, 94, 132],
-         "dirtmouth_1": [0],
-         "crossroads_01_1": [0],
-         "crossroads_07_1": [0],
-         "crossroads_33_1": [0],
-         "crossroads_13_1": [0],
-         "crossroads_42_1": [0],
-         "crossroads_19_1": [0],
-         "crossroads_03_1": [0],
-         "crossroads_47_1": [0],
-         "crossroads_03_2": [0],
-         "crossroads_21_1": [0]}
-WEIGHTS = {"kings_pass": [6, 4, 2, 1],
-           "dirtmouth_1": [1],
-           "crossroads_01_1": [1],
-           "crossroads_07_1": [1],
-           "crossroads_33_1": [1],
-           "crossroads_13_1": [1],
-           "crossroads_42_1": [1],
-           "crossroads_19_1": [1],
-           "crossroads_03_1": [1],
-           "crossroads_47_1": [1],
-           "crossroads_03_2": [1],
-           "crossroads_21_1": [1]}
+SPOTS = location_info["SPOTS"]
+WEIGHTS = location_info["WEIGHTS"]
+ORDER = location_info["ORDER"]
 END_SECTIONS = True
 SHOW_POINTS = True
 
