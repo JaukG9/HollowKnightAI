@@ -1,7 +1,8 @@
 import glob, os, sys
 from stable_baselines3 import PPO
 import hk_env
-from hk_env import HKEnv, SCENE
+from hk_env import HKEnv, SCENE, FIGHTS
+from fight_env import FightEnv
 from controls import release_all, resume
 
 # load the newest model
@@ -15,7 +16,7 @@ wins = 0
 
 # let the knight go
 hk_env.END_SECTIONS = False
-env = HKEnv()
+env = FightEnv() if SCENE in FIGHTS else HKEnv()
 resume()
 try:
     for run in range(runs):
@@ -29,7 +30,7 @@ try:
             done = finished or got_stuck
 
         wins += info["won"]
-        print(f"Run {run + 1}:", "Won!" if info["won"] else f"Got to waypoint {env.idx} of {len(env.points) - 1}")
+        print(f"Run {run + 1}:", "Won!" if info["won"] else env.result())
 
     print(f"Won {wins} of {runs}")
 finally:

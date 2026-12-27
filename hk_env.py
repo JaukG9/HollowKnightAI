@@ -8,10 +8,11 @@ from controls import held, act, release_all, load_state, teleport, send, hurt
 with open("locations.json", "r") as locations:
     location_info = json.load(locations)
 
-SCENE = "crossroads_21_1"
+SCENE = "false_knight"
 SPOTS = location_info["SPOTS"]
 WEIGHTS = location_info["WEIGHTS"]
 ORDER = location_info["ORDER"]
+FIGHTS = location_info["FIGHTS"]
 END_SECTIONS = True
 SHOW_POINTS = True
 
@@ -157,13 +158,13 @@ class HKEnv(gym.Env):
         values = [
             s["vx"] / 20,
             s["vy"] / 20,
-            1.0 if s["grounded"] else 0.0,
+            s["grounded"],
             s["hp"] / 5,
             (wx - s["x"]) / 10,
             (wy - s["y"]) / 10,
             at / len(self.points),
-            1.0 if "z" in held else 0.0,
-            1.0 if "x" in held else 0.0,
+            "z" in held,
+            "x" in held
         ]
         values += [d / 15 for d in s["rays"]]
         values += [e / 15 for e in s["enemies"]]
@@ -182,3 +183,6 @@ class HKEnv(gym.Env):
         values += [s["soul"] / 99, 1.0 if self.can_heal else 0.0]
 
         return np.clip(np.array(values, dtype=np.float32), -1, 1)
+
+    def result(self):
+        return f"Got to waypoint {self.idx} of {len(self.points) - 1}"

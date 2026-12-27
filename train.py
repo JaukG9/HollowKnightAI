@@ -1,16 +1,17 @@
 import glob, os, time
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import CheckpointCallback
-from hk_env import HKEnv, SCENE, SPOTS
+from hk_env import HKEnv, SCENE, SPOTS, FIGHTS
+from fight_env import FightEnv
 from controls import release_all, pause, resume
 
-env = HKEnv()
+env = FightEnv() if SCENE in FIGHTS else HKEnv()
 
 class SafeCheckpoint(CheckpointCallback):
     def _on_rollout_end(self):
         release_all()
         pause()
-        print(" | ".join(f"{s}: {r:.0%}" for s, r in zip(SPOTS[SCENE], env.rates)))
+        print(" | ".join(f"{s}: {r:.0%}" for s, r in zip(SPOTS.get(SCENE, ["won"]), env.rates)))
 
     def _on_rollout_start(self):
         resume()

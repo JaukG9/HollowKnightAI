@@ -16,9 +16,11 @@ public class RLBridge : Mod{
         .GetProperty("loadingSavestate");
 
     // how many times each object was hit, and when it was last hit
-    readonly Dictionary<Collider2D, (int count, float time)> objects = new();
+    readonly Dictionary<Collider2D, (int count, float time)> objects = [];
     int nailHits = 0;
     int enemyHits = 0;
+    int damageDealt = 0;
+    string killed = "";
 
     public RLBridge() : base("RLBridge"){}
     public override string GetVersion() => "v0.1";
@@ -34,6 +36,16 @@ public class RLBridge : Mod{
 
         ModHooks.HeroUpdateHook += OnHeroUpdate;
         ModHooks.SlashHitHook += OnSlashHit;
+
+        // do stuff when an enemy takes damage or dies
+        On.HealthManager.TakeDamage += (orig, self, hit) => {
+            damageDealt += Mathf.RoundToInt(hit.DamageDealt * hit.Multiplier);
+            orig(self, hit);
+        };
+        On.HealthManager.SendDeathEvent += (orig, self) => {
+            killed += self.name + "|";
+            orig(self);
+        };
     }
 
     // doors and breakable floors
@@ -58,9 +70,39 @@ public class RLBridge : Mod{
         else nailHits++;
     }
 
+    // get an enemy's offset (center to closest edge) and speed
+    string Info(Collider2D c, Vector2 pos){
+        Vector2 offset = c.ClosestPoint(pos) - pos;
+        Vector2 velocity = c.attachedRigidbody != null ? c.attachedRigidbody.velocity : Vector2.zero;
+        return FormattableString.Invariant($"{offset.x:F3},{offset.y:F3},{velocity.x:F3},{velocity.y:F3}");
+    }
+
+    // collect all the fight information
+    string FightData(Vector2 pos){
+        // get info on the 3 closest enemies including offset, velocity, health, and animation
+        var enemies = Physics2D.OverlapCircleAll(pos, 30f, 1 << 11).Where(c => c.GetComponent<HealthManager>() != null)
+            .OrderBy(c => (c.ClosestPoint(pos) - pos).magnitude).Take(3).Select(c => {
+                var health = c.GetComponent<HealthManager>();
+                string clip = c.GetComponent<tk2dSpriteAnimator>()?.CurrentClip?.name;
+                return $"{Info(c, pos)},{health.hp},{(health.IsInvincible ? 1 : 0)},{clip}";
+            }).Concat(Enumerable.Repeat("30,30,0,0,0,0,", 3)).Take(3); // add placeholders for missing entries
+
+        // get position of the 4 closest attacks/attack hitboxes
+        var attacks = Physics2D.OverlapCircleAll(pos, 30f, 1 << 17 | 1 << 22)
+            .Where(c => c.GetComponent<DamageHero>() != null)
+            .OrderBy(c => (c.ClosestPoint(pos) - pos).magnitude).Select(c => Info(c, pos))
+            .Concat(Enumerable.Repeat("30,30,0,0", 4)).Take(4); // add placeholders for missing entries
+
+        int facing = HeroController.instance.cState.facingRight ? 1 : -1;
+        return $"{damageDealt},{killed},{facing},{string.Join(",", enemies)},{string.Join(",", attacks)}";
+    }
+
     public void OnHeroUpdate(){
         var hero = HeroController.instance;
-        if(hero == null || (bool) loading.GetValue(null)) return;
+        if(hero == null || (bool) loading.GetValue(null)){
+            killed = "";
+            return;
+        }
 
         // data from the player
         Vector2 pos = hero.transform.position;
@@ -114,7 +156,7 @@ public class RLBridge : Mod{
             .DefaultIfEmpty(new Vector2(15f, 15f)).First();
 
         // pass data to python
-        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)},{string.Join(",",names)},{nailHits},{breakable.x:F3},{breakable.y:F3},{enemyHits},{soul}");
+        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)},{string.Join(",",names)},{nailHits},{breakable.x:F3},{breakable.y:F3},{enemyHits},{soul},{FightData(pos)}");
         byte[] data = System.Text.Encoding.UTF8.GetBytes(msg);
         udp.Send(data, data.Length);
     }

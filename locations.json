@@ -35,5 +35,26 @@
         "crossroads_01_1",
         "crossroads_07_1"
 
-    ]
+    ],
+
+    "FIGHTS": {
+        "aspid_arena": {
+            "enemy": "Spitter",
+            "kills": 3,
+            "start_x": 21,
+            "moves": []
+        },
+        "false_knight": {
+            "enemy": "False Knight New",
+            "kills": 1,
+            "start_x": 14,
+            "moves": ["Attack", "Jump", "Run", "Rage", "Stun"]
+        },
+        "hornet": {
+            "enemy": "Hornet Boss 1",
+            "kills": 1,
+            "start_x": 25,
+            "moves": ["G Dash", "A Dash", "Throw", "Sphere", "Evade", "Jump", "Run", "Stun"]
+        }
+    }
 }
