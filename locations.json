@@ -47,7 +47,7 @@
         "false_knight": {
             "enemy": "False Knight New",
             "kills": 1,
-            "start_x": 14,
+            "start_x": 15,
             "moves": ["Attack", "Jump", "Run", "Rage", "Stun"]
         },
         "hornet": {

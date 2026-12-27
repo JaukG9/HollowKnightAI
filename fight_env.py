@@ -48,7 +48,7 @@ class FightEnv(gym.Env):
         died = s["hp"] <= 1
         self.last = s
         self.steps += 1
-        self.total += damage
+        self.damage_dealt += damage
 
         reward = 0.2 * damage - health_loss - 3 * died + 100 * won - 0.01
         finished = won or died
@@ -90,7 +90,7 @@ class FightEnv(gym.Env):
         ]
         values += [d / 15 for d in s["rays"]]
 
-        for enemy in s["fighters"]:
+        for enemy in s["fight_enemies"]:
             dx, dy, vx, vy, hp, invincible = [float(e) for e in enemy[:6]]
             values += [dx / 30, dy / 30, vx / 30, vy / 30, hp / 200, invincible]
             values += [enemy[6].startswith(m) for m in self.fight["moves"]]

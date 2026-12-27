@@ -24,7 +24,7 @@ class HKEnv(gym.Env):
         self.points = route["points"]
         shown = self.points if SHOW_POINTS else []
         send(",".join(["points"] + [f"{x},{y}" for x, y in shown]))  # draw the points
-        self.rates = [0] * len(SPOTS[SCENE])
+        self.rates = [0.0] * len(SPOTS[SCENE])
 
         self.action_space = gym.spaces.MultiDiscrete([3, 2, 4])
         self.observation_space = gym.spaces.Box(-1, 1, (76,), np.float32)
