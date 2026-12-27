@@ -18,15 +18,21 @@ class FightEnv(gym.Env):
         # restart the attempt
         super().reset(seed=seed)
         release_all()
-        load_state()
-        s = wait(1)
 
-        # walk to the trigger area
-        while abs(s["x"] - self.fight["start_x"]) > 0.5:
-            act(2 if s["x"] < self.fight["start_x"] else 1, 0, 0)
-            s = wait(0.1)
+        # reload until the fight starts with full health
+        while True:
+            load_state()
+            s = wait(1)
 
-        release_all()
+            # walk to the trigger area
+            while abs(s["x"] - self.fight["start_x"]) > 0.5:
+                act(2 if s["x"] < self.fight["start_x"] else 1, 0, 1)
+                s = wait(0.1)
+
+            release_all()
+            if s["hp"] == 5:
+                break
+
         self.steps = 0
         self.damage_dealt = 0
         self.last = s
@@ -43,6 +49,7 @@ class FightEnv(gym.Env):
             s = wait(0.1)
 
         damage = s["damage_dealt"] - self.last["damage_dealt"]
+        damage = damage if damage < 100 else 0
         health_loss = self.last["hp"] - s["hp"]
         won = self.num_killed(s) - self.killed >= self.fight["kills"]
         died = s["hp"] <= 1
