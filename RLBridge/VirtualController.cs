@@ -57,7 +57,8 @@ public class VirtualController : InputDevice{
                 var p = Numbers(msg);
                 HeroController.instance.TakeHealth((int) p[0]);
                 HeroController.instance.AddMPCharge((int) p[1]);
-            }else if(msg.StartsWith("points")) DrawWaypoints(Numbers(msg));
+            }else if(msg == "full_health") HeroController.instance.MaxHealth();
+            else if(msg.StartsWith("points")) DrawWaypoints(Numbers(msg));
             else if(msg == "pause") paused = true;
             else if(msg == "resume"){
                 paused = false;

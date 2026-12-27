@@ -42,5 +42,9 @@ def teleport(x, y):
 def hurt(masks, soul):
     send(f"hurt,{masks},{soul}")
 
+# refill all masks
+def full_health():
+    send("full_health")
+
 def load_state():
     send("load")

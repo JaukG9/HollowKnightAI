@@ -2,7 +2,7 @@ import numpy as np
 import gymnasium as gym
 from bridge import wait
 from hk_env import SCENE, FIGHTS
-from controls import held, act, release_all, load_state
+from controls import held, act, release_all, load_state, full_health
 
 MAX_STEPS = 1800  # 3 mins max
 
@@ -19,19 +19,19 @@ class FightEnv(gym.Env):
         super().reset(seed=seed)
         release_all()
 
-        # reload until the fight starts with full health
-        while True:
-            load_state()
-            s = wait(1)
+        load_state()
+        s = wait(11.48)
 
-            # walk to the trigger area
-            while abs(s["x"] - self.fight["start_x"]) > 0.5:
-                act(2 if s["x"] < self.fight["start_x"] else 1, 0, 1)
-                s = wait(0.1)
+        # walk to the trigger area
+        while abs(s["x"] - self.fight["start_x"]) > 0.5:
+            act(2 if s["x"] < self.fight["start_x"] else 1, 0, 1)
+            full_health()
+            s = wait(0.1)
 
-            release_all()
-            if s["hp"] == 5:
-                break
+        # start the fight with full health
+        release_all()
+        full_health()
+        s = wait(0.1)
 
         self.steps = 0
         self.damage_dealt = 0
@@ -51,13 +51,15 @@ class FightEnv(gym.Env):
         damage = s["damage_dealt"] - self.last["damage_dealt"]
         damage = damage if damage < 100 else 0
         health_loss = self.last["hp"] - s["hp"]
+        if health_loss < 0:
+            health_loss *= 0.5  # healing earns back half of a hit
         won = self.num_killed(s) - self.killed >= self.fight["kills"]
         died = s["hp"] <= 1
         self.last = s
         self.steps += 1
         self.damage_dealt += damage
 
-        reward = 0.2 * damage - health_loss - 3 * died + 100 * won - 0.01
+        reward = 0.5 * damage - 2.5 * health_loss - 6 * died + 100 * won - 0.01
         finished = won or died
         stopped = self.steps >= MAX_STEPS
 
