@@ -51,8 +51,6 @@ class FightEnv(gym.Env):
         damage = s["damage_dealt"] - self.last["damage_dealt"]
         damage = damage if damage < 100 else 0
         health_loss = self.last["hp"] - s["hp"]
-        if health_loss < 0:
-            health_loss *= 0.5  # healing earns back half of a hit
         won = self.num_killed(s) - self.killed >= self.fight["kills"]
         died = s["hp"] <= 1
         self.last = s
