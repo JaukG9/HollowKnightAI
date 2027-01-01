@@ -8,7 +8,7 @@ from controls import held, act, release_all, load_state, teleport, send, hurt
 with open("locations.json", "r") as locations:
     location_info = json.load(locations)
 
-SCENE = "false_knight"
+SCENE = "dirtmouth_1"
 SPOTS = location_info["SPOTS"]
 WEIGHTS = location_info["WEIGHTS"]
 ORDER = location_info["ORDER"]
@@ -26,8 +26,8 @@ class HKEnv(gym.Env):
         send(",".join(["points"] + [f"{x},{y}" for x, y in shown]))  # draw the points
         self.rates = [0.0] * len(SPOTS[SCENE])
 
-        self.action_space = gym.spaces.MultiDiscrete([3, 2, 4])
-        self.observation_space = gym.spaces.Box(-1, 1, (76,), np.float32)
+        self.action_space = gym.spaces.MultiDiscrete([3, 2, 4, 2])
+        self.observation_space = gym.spaces.Box(-1, 1, (80,), np.float32)
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -55,6 +55,7 @@ class HKEnv(gym.Env):
 
         self.closest = self.idx
         self.stuck = 0
+        self.rested = False
         self.hp = s["hp"]
         self.hits = s["hits"]
         self.enemy_hits = s["enemy_hits"]
@@ -71,11 +72,17 @@ class HKEnv(gym.Env):
         wasted = slashed and not self.near_wall                     # no enemy or door in reach
         healing = action[2] == 3 and self.can_heal
         failed_heal = action[2] == 3 and not self.can_heal
+        resting = action[3] == 1 and self.can_rest
+        rested = False
+
         if healing:
             s = self.heal()
             jumped = False
+        elif resting:
+            s, rested = self.rest()
+            jumped = False
         else:
-            act(action[0], action[1], 0 if failed_heal else action[2])
+            act(action[0], action[1], 0 if failed_heal else action[2], 0)
             s = wait(0.1)
 
         left = s["scene"] != self.scene
@@ -102,9 +109,13 @@ class HKEnv(gym.Env):
             self.last = progress
 
         died = not left and s["hp"] <= 1
+
         reward = (gained + closer - 0.02 - 0.1 * jumped - 0.2 * slashed - 0.3 * wasted - 0.1 * upslashed + 0.5 * hits
             + 0.25 * wall_hits + 2.5 * enemy_hits - 5 * damage - 40 * died + 50 * won)
         reward += 2.5 * healed + 0.03 * soul - 0.2 * failed_heal
+        reward += (-10 if self.rested else 25) if rested else 0
+
+        self.rested = self.rested or rested
         finished = left or died
         got_stuck = self.stuck >= 120
         passed = won or (self.spot + 1 < len(SPOTS[SCENE]) and self.idx >= SPOTS[SCENE][self.spot + 1])
@@ -119,13 +130,21 @@ class HKEnv(gym.Env):
     # hold the heal button until it heals, gets hit, or 2 seconds pass
     def heal(self):
         for _ in range(20):
-            act(0, 0, 3)
+            act(0, 0, 3, 0)
             s = wait(0.1)
             if s["hp"] != self.hp:
                 break
 
         release_all()
         return s
+
+    def rest(self):
+        act(0, 0, 0, 1)
+        rested = wait(3)["resting"]
+        act(0, 1, 0, 0)
+        s = wait(1)
+        release_all()
+        return s, rested
 
     def advance(self, s):
         old = self.idx
@@ -181,6 +200,11 @@ class HKEnv(gym.Env):
         # healing takes 33 soul and only works on the ground
         self.can_heal = s["grounded"] and s["soul"] >= 33 and s["hp"] < 5
         values += [s["soul"] / 99, 1.0 if self.can_heal else 0.0]
+
+        # benching time
+        x, y = s["bench"]
+        self.can_rest = abs(x) < 1.3 and abs(y) < 1 and s["grounded"]
+        values += [x / 15, y / 15, self.can_rest, self.rested]
 
         return np.clip(np.array(values, dtype=np.float32), -1, 1)
 

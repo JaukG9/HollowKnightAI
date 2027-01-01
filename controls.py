@@ -15,19 +15,20 @@ def set_key(key, down):
         held.discard(key)
 
 # make the knight do something
-def act(move, jump, attack):
+def act(move, jump, attack, interact):
     set_key("left", move == 1)
     set_key("right", move == 2)
     set_key("z", jump == 1)
     set_key("x", attack in (1, 2) and "x" not in held)
     set_key("up", attack == 2 and "x" in held)
-    set_key("a", attack == 3)  # heal
-    send(",".join("1" if k in held else "0" for k in ["left", "right", "z", "x", "up", "a"]))
+    set_key("a", attack == 3)
+    set_key("down", interact == 1)
+    send(",".join("1" if k in held else "0" for k in ["left", "right", "z", "x", "up", "a", "down"]))
 
 # release all keys
 def release_all():
     held.clear()
-    send("0,0,0,0,0,0")
+    send("0,0,0,0,0,0,0")
 
 def pause():
     send("pause")

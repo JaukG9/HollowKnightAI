@@ -24,7 +24,7 @@ class FightEnv(gym.Env):
 
         # walk to the trigger area
         while abs(s["x"] - self.fight["start_x"]) > 0.5:
-            act(2 if s["x"] < self.fight["start_x"] else 1, 0, 1)
+            act(2 if s["x"] < self.fight["start_x"] else 1, 0, 1, 0)
             full_health()
             s = wait(0.1)
 
@@ -45,7 +45,7 @@ class FightEnv(gym.Env):
         if action[2] == 3 and self.can_heal:
             s = self.heal()
         else:
-            act(action[0], action[1], 0 if failed_heal else action[2])
+            act(action[0], action[1], 0 if failed_heal else action[2], 0)
             s = wait(0.1)
 
         damage = s["damage_dealt"] - self.last["damage_dealt"]
@@ -68,7 +68,7 @@ class FightEnv(gym.Env):
 
     def heal(self):
         for i in range(20):
-            act(0, 0, 3)
+            act(0, 0, 3, 0)
             s = wait(0.1)
             if s["hp"] != self.last["hp"]:
                 break

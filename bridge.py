@@ -48,7 +48,9 @@ def get_state():
         "killed": state[76].split("|"),
         "facing": int(state[77]),
         "fight_enemies": [state[78:85], state[85:92], state[92:99]],  # specifically for fights
-        "attacks": [float(atk) for atk in state[99:115]]
+        "attacks": [float(atk) for atk in state[99:115]],
+        "bench": [float(b) for b in state[115:117]],
+        "resting": state[117] == "1"
     }
 
 # wait for some amount of in-game seconds (works with timescale)

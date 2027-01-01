@@ -21,6 +21,7 @@ public class RLBridge : Mod{
     int enemyHits = 0;
     int damageDealt = 0;
     string killed = "";
+    RestBench bench;
 
     public RLBridge() : base("RLBridge"){}
     public override string GetVersion() => "v0.1";
@@ -155,8 +156,13 @@ public class RLBridge : Mod{
             .Select(c => c.ClosestPoint(pos) - pos).OrderBy(d => d.magnitude)
             .DefaultIfEmpty(new Vector2(15f, 15f)).First();
 
+        // pass relative bench location and check if bro is resting
+        if(bench == null && Time.frameCount % 120 == 0) bench = UnityEngine.Object.FindObjectOfType<RestBench>();
+        Vector2 bench_pos = bench != null ? (Vector2) bench.transform.position - pos : new Vector2(100, 100);
+        int resting = PlayerData.instance.atBench ? 1 : 0;
+
         // pass data to python
-        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)},{string.Join(",",names)},{nailHits},{breakable.x:F3},{breakable.y:F3},{enemyHits},{soul},{FightData(pos)}");
+        string msg = FormattableString.Invariant($"{pos.x:F3},{pos.y:F3},{vel.x:F3},{vel.y:F3},{(grounded ? 1 : 0)},{hp},{scene},{string.Join(",",formattedDist)},{Time.timeAsDouble:F3},{string.Join(",",formattedEnemies)},{string.Join(",",formattedSpikes)},{string.Join(",",names)},{nailHits},{breakable.x:F3},{breakable.y:F3},{enemyHits},{soul},{FightData(pos)},{bench_pos.x:F3},{bench_pos.y:F3},{resting}");
         byte[] data = System.Text.Encoding.UTF8.GetBytes(msg);
         udp.Send(data, data.Length);
     }
