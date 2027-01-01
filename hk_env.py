@@ -8,7 +8,7 @@ from controls import held, act, release_all, load_state, teleport, send, hurt
 with open("locations.json", "r") as locations:
     location_info = json.load(locations)
 
-SCENE = "dirtmouth_1"
+SCENE = "crossroads_01_1"
 SPOTS = location_info["SPOTS"]
 WEIGHTS = location_info["WEIGHTS"]
 ORDER = location_info["ORDER"]
@@ -27,7 +27,7 @@ class HKEnv(gym.Env):
         self.rates = [0.0] * len(SPOTS[SCENE])
 
         self.action_space = gym.spaces.MultiDiscrete([3, 2, 4, 2])
-        self.observation_space = gym.spaces.Box(-1, 1, (80,), np.float32)
+        self.observation_space = gym.spaces.Box(-1, 1, (108,), np.float32)
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -205,6 +205,10 @@ class HKEnv(gym.Env):
         x, y = s["bench"]
         self.can_rest = abs(x) < 1.3 and abs(y) < 1 and s["grounded"]
         values += [x / 15, y / 15, self.can_rest, self.rested]
+
+        for enemy in s["fight_enemies"]:
+            values += [float(e) / 30 for e in enemy[:4]]
+        values += [a / 30 for a in s["attacks"]]
 
         return np.clip(np.array(values, dtype=np.float32), -1, 1)
 
