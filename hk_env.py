@@ -8,7 +8,7 @@ from controls import held, act, release_all, load_state, teleport, send, hurt
 with open("locations.json", "r") as locations:
     location_info = json.load(locations)
 
-SCENE = "crossroads_33_1"
+SCENE = "aspid_arena"
 SPOTS = location_info["SPOTS"]
 WEIGHTS = location_info["WEIGHTS"]
 ORDER = location_info["ORDER"]

@@ -33,8 +33,8 @@
         "kings_pass",
         "dirtmouth_1",
         "crossroads_01_1",
-        "crossroads_07_1"
-
+        "crossroads_07_1",
+        "crossroads_33_1"
     ],
 
     "FIGHTS": {
@@ -42,7 +42,7 @@
             "enemy": "Spitter",
             "kills": 3,
             "start_x": 21,
-            "moves": []
+            "moves": ["Fire"]
         },
         "false_knight": {
             "enemy": "False Knight New",

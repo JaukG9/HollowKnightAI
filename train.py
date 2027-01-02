@@ -20,7 +20,7 @@ saves = glob.glob(f"checkpoints/{SCENE}/*.zip") + glob.glob(f"models/ppo_{SCENE}
 if saves:
     newest = max(saves, key=os.path.getmtime)
     print("Continuing from", newest)
-    model = PPO.load(newest, env, device="cpu")
+    model = PPO.load(newest, env, device="cpu", n_steps=8192, batch_size=256)
 else:
     model = PPO("MlpPolicy", env, device="cpu", verbose=1, gamma=0.995, ent_coef=0.01, n_steps=2048,
         policy_kwargs=dict(net_arch=[256, 256]))

@@ -20,7 +20,7 @@ class FightEnv(gym.Env):
         release_all()
 
         load_state()
-        s = wait(11.48)
+        s = wait(1)
 
         # walk to the trigger area
         while abs(s["x"] - self.fight["start_x"]) > 0.5:
