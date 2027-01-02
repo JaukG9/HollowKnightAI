@@ -12,7 +12,7 @@ class FightEnv(gym.Env):
         self.rates = [0]
         size = 59 + 3 * len(self.fight["moves"])
         self.action_space = gym.spaces.MultiDiscrete([3, 2, 4])
-        self.observation_space = gym.spaces.Box(-1, 1, (size,), np.float32)
+        self.observation_space = gym.spaces.Box(-3, 3, (size,), np.float32)
 
     def reset(self, seed=None, options=None):
         # restart the attempt
@@ -104,4 +104,6 @@ class FightEnv(gym.Env):
 
         values += [a / 30 for a in s["attacks"]]
 
-        return np.clip(np.array(values, dtype=np.float32), -1, 1)
+        values = np.clip(np.array(values, dtype=np.float32), -1, 1)
+        values[25:] *= 3
+        return values
