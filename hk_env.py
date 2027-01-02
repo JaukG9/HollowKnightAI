@@ -8,7 +8,7 @@ from controls import held, act, release_all, load_state, teleport, send, hurt
 with open("locations.json", "r") as locations:
     location_info = json.load(locations)
 
-SCENE = "crossroads_01_1"
+SCENE = "crossroads_33_1"
 SPOTS = location_info["SPOTS"]
 WEIGHTS = location_info["WEIGHTS"]
 ORDER = location_info["ORDER"]
@@ -43,7 +43,9 @@ class HKEnv(gym.Env):
 
         while True:
             load_state()
-            wait(1)
+            if wait(1)["scene"] != self.scene:
+                continue
+
             teleport(*self.points[self.idx])
             if not options and random.random() < 0.3:
                 hurt(random.randint(1, 2), 66)  # practice healing
@@ -208,6 +210,7 @@ class HKEnv(gym.Env):
 
         for enemy in s["fight_enemies"]:
             values += [float(e) / 30 for e in enemy[:4]]
+
         values += [a / 30 for a in s["attacks"]]
 
         return np.clip(np.array(values, dtype=np.float32), -1, 1)
